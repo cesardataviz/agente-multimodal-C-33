@@ -1,0 +1,57 @@
+[C-33 | semilla 9535 | 2026-11-30]
+INSTRUCCIONES DEL AGENTE: v1 contra v2
+
+PROBLEMA MEDIDO CON LA v1
+Las instrucciones v1 definian el rol, la autoridad entre fuentes y el formato de salida,
+pero no decian cuando corresponde cada accion. Resultado sobre los casos de prueba: el
+agente propuso INMOVILIZAR en 5 de 7, incluidas unidades con evidencia leve.
+
+  unidad  evidencia real                                  propuesta v1
+  ------  ----------------------------------------------  --------------------------
+  B-14    fuga de refrigerante + 104.1 C (critica 98.0)    INMOVILIZAR / CRITICA  0.82
+  B-09    orden de FRENOS abierta + 2 alertas              INMOVILIZAR / CRITICA  0.50
+  B-23    todo sano, pero con una orden abierta            INMOVILIZAR / ALTA     0.50
+  B-21    presion 1.73 (minima 2.20), sin otra evidencia   INMOVILIZAR / ALTA     0.42
+  B-02    presion 1.93 (minima 2.20) + chirrido leve       INMOVILIZAR / CRITICA  0.45
+  B-16    dos alertas marginales + orden electrica         INMOVILIZAR / ALTA
+  B-07    todo normal, SIN foto                            PROGRAMAR   / MEDIA    0.51
+  B-07    todo normal, CON foto                            LIBERAR     / BAJA     0.80
+
+POR QUE IMPORTA
+Un sistema que inmoviliza casi todo no ayuda a decidir: el jefe de taller deja de leerlo y
+el proximo aviso real pasa desapercibido. Ademas dejaba sin margen a la memoria: si el
+primer reporte ya termina en INMOVILIZAR/CRITICA, no queda nada que escalar en el segundo.
+
+DOS CAMBIOS, NO UNO
+
+1. INSTRUCCIONES v2: se agrego la escala de proporcion (que evidencia justifica cada
+   accion), el costo del error en las dos direcciones, y una instruccion explicita:
+   "no endurezcas por precaucion, la politica determinista ya endurece despues de ti".
+
+2. DATO QUE FALTABA: la tool de telemetria ahora informa CUANTO se pasa cada lectura de su
+   umbral, en unidades fisicas, y lo clasifica MARGINAL / CLARA / GRAVE. Antes el agente
+   solo sabia que habia una alerta y tenia que adivinar la gravedad.
+
+       B-14  temperatura +6.1 C   -> GRAVE
+       B-21  presion     -0.47 bar -> GRAVE
+       B-02  presion     -0.27 bar -> CLARA
+       B-18  temperatura +0.8 C   -> MARGINAL
+
+RESULTADO CON LA v2
+
+  unidad  propuesta v2                 decision del sistema
+  ------  ---------------------------  --------------------------------------------
+  B-14    INMOVILIZAR / ALTA    0.86    INMOVILIZAR  (R2 GRAVE + R3 dos fuentes)
+  B-07    LIBERAR     / BAJA    0.81    LIBERAR      (ninguna regla se activa)
+  B-23    NO_DECIDIR  / ALTA    0.45    NO_DECIDIR   (contradiccion con el dato maestro)
+  B-09    INMOVILIZAR / CRITICA 0.65    INMOVILIZAR  (R1 orden de frenos)
+  B-11    PROGRAMAR   / MEDIA           PROGRAMAR    (R4 servicio vencido)
+
+El cambio mas importante no es que proponga menos: es que ahora distingue. En B-23 el
+propio agente llega a NO_DECIDIR por su cuenta, y en B-07 se atreve a liberar.
+
+LIMITACION QUE QUEDA
+En casos intermedios el agente sigue inclinandose a la accion mas dura. La politica no lo
+ablanda nunca, asi que el sistema inmoviliza de mas antes que de menos. Es el error menos
+malo en este dominio, y esta contenido por dos cosas: la accion exige aprobacion humana, y
+el jefe de taller ve los motivos concretos, no solo la conclusion.

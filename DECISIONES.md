@@ -116,3 +116,27 @@ justificación · riesgo**. Se van agregando a medida que se construye; no se es
 - **Decisión:** (c), con la columna `run_id` ya prevista desde el Hito 1.
 - **Justificación:** (a) es la trampa del Módulo 3, donde el efecto secundario antes de la pausa se descubrió tarde. (b) protegería la base pero haría que la tool devolviera una excepción fea en vez de un resultado interpretable. Con (c) la repetición es un resultado legítimo que el agente y la traza pueden leer.
 - **Riesgo:** dos reportes **distintos** sobre la misma unidad en la misma ejecución quedarían fusionados en una sola orden. Hoy no puede pasar porque cada ejecución atiende un reporte, pero si el sistema llegara a procesar lotes habría que incluir el reporte en la clave.
+
+## D15 · El agente propone, la política dispone
+
+- **Problema:** ¿quién decide si un bus sale a ruta? Si decide el modelo, la decisión es probabilística e irrepetible; si decide solo el código, no hace falta un agente.
+- **Alternativas:** (a) el modelo decide y el código solo valida el formato; (b) el código decide todo y el modelo únicamente redacta; (c) el modelo propone y una política determinista calcula la decisión final, pudiendo solo endurecerla.
+- **Decisión:** (c). `PropuestaAgente` y `DecisionFinal` son objetos distintos, y `politica.decidir()` deja escrito cada motivo.
+- **Justificación:** al modelo se le pide lo que un programa no sabe hacer —entender el reporte hablado, combinar evidencia heterogénea, explicar— y nunca lo que cuesta dinero o seguridad. Que la política solo endurezca asegura que ninguna alucinación del modelo deje salir una unidad que las reglas retienen. Con (a) el jefe de taller no podría auditar nada; con (b) el sistema no serviría para un reporte en lenguaje natural.
+- **Riesgo:** la asimetría introduce un sesgo hacia inmovilizar de más, y el sistema puede escalar en exceso. Está contenido porque la acción exige aprobación humana y porque el jefe de taller ve los motivos concretos; pero si el volumen creciera, la fatiga de alertas sería el primer problema.
+
+## D16 · La magnitud de la desviación es un dato, no una intuición
+
+- **Problema:** el agente trataba igual una temperatura 0.8 °C por encima del umbral que una 6.1 °C por encima, y escalaba todo. La tool solo le decía que había una alerta.
+- **Alternativas:** (a) insistir en el prompt para que "sea proporcional"; (b) decidirlo todo con reglas y no darle el dato; (c) calcular el margen en Python, clasificarlo MARGINAL / CLARA / GRAVE y dárselo al agente y a las reglas.
+- **Decisión:** (c). La escala está en unidades físicas, no en porcentaje, porque un 5 % sobre una temperatura no significa lo mismo que un 5 % sobre una presión.
+- **Justificación:** antes de cambiar de modelo o de pelear con el prompt, convenía preguntarse qué dato le faltaba. No era terquedad del modelo: no podía distinguir lo que nadie le decía. El mismo dato sirve para la regla R2, que ahora inmoviliza solo ante una desviación GRAVE.
+- **Riesgo:** los cortes entre MARGINAL, CLARA y GRAVE los elegí yo con criterio de taller, no con datos de fallas reales. Son explícitos y están en un solo lugar (`ESCALA_ALERTAS`) para poder corregirlos; en producción deberían salir del histórico de averías.
+
+## D17 · La memoria es un archivo propio con ventana de 24 horas
+
+- **Problema:** el agente necesita recordar lo que ya concluyó sobre una unidad, pero no todo el historial sirve ni cabe en el prompt.
+- **Alternativas:** (a) una tabla más en `flota.db`; (b) un JSONL propio en `data/`; (c) pasar toda la conversación anterior al modelo.
+- **Decisión:** (b), con ventana de 24 h y a lo sumo tres interacciones inyectadas en el prompt.
+- **Justificación:** la memoria es estado de la aplicación, no dato del negocio: mezclarla con `flota.db` la haría desaparecer cada vez que se reconstruye el escenario. Un archivo aparte se puede leer, borrar y, sobre todo, **apagar** para comprobar que de verdad cambia la decisión (`--sin-memoria`). (c) crecería sin límite, costaría tokens y metería ruido: un reporte de hace tres semanas no dice nada del estado de hoy.
+- **Riesgo:** la ventana de 24 h es arbitraria. Un problema que reaparece cada tres días no se detecta como reincidencia; haría falta una segunda ventana, más larga, para patrones crónicos.

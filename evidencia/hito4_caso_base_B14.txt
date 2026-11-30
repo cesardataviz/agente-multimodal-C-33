@@ -1,0 +1,64 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+DATO MAESTRO (tool consultar_unidad | tiene autoridad, puede estar desactualizado)
+  unidad B-14 | Mercedes-Benz O500 RSD (2019)
+  estado operativo: OPERATIVA
+  km total 476100 | desde el ultimo servicio 16288 de 18000 -> al dia
+  ordenes de trabajo abiertas: 0
+  asignacion de hoy: R-05 Lima-Ica (300 km, perfil costa) salida 2026-11-30T06:00
+  pasajeros 38/48 (ocupacion 0.79) -> criticidad MEDIA
+  [0 ms]
+
+EVIDENCIA INSTRUMENTAL (tool consultar_telemetria | puede estar descalibrada)
+  lectura de 2026-11-30T05:55 (tendencia de temperatura: sube)
+    temperatura refrigerante 104.1 C (critica 98.0)
+    presion de aceite        3.08 bar (minima 2.0)
+    vibracion                3.4 mm/s (maxima 6.5)
+  alertas: temperatura 104.1 C > critica 98.0 C (se pasa por 6.1 C: GRAVE)
+  [0 ms | 2 lecturas previas]
+
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe, soy Quispe del patio. La B-14 marcó temperatura alta en la subida y voto vapor por el radiador. Le tomé foto a la mancha que dejó en el piso. Se ve clarito, como verdoso. Está programada para ICA a las 6. ¿Qué hago? ¿La mando o la paro?"
+          confianza 0.769 (prob_media 0.774, no_speech 0.007) | 18.26 s | 1 ms | desde cache (la llamada original costo 3507 ms)
+  imagen: FUGA_REFRIGERANTE en zona inferior trasera del vehículo (sobre eje/depósito lateral)
+          En el pavimento bajo la parte trasera del vehículo hay una acumulación de líquido de color verde brillante. La mancha tiene bordes irregulares y superficie reflectante indicativa de líquido fresco; está situada directamente debajo del área del chasis/depósito visible en la imagen.
+          - Color verde intenso y uniforme del líquido (no marrón ni transparente).
+          - Superficie brillante/reflectante, aspecto de líquido húmedo y reciente.
+          - Acumulación en forma de charco con bordes irregulares sobre el pavimento, localizada debajo del vehículo.
+          - No se observa aceite oscuro ni suciedad seca en la mancha; el contraste con el pavimento seco es evidente.
+          descarto: Consideré que podría tratarse de aceite (descartado porque el color es verde, no oscuro ni negro) o agua/condensado (descartado por el color verde y la extensión del charco); también se consideró un derrame externo de algún producto (no puede descartarse totalmente) y una anomalía de color en la foto (descartada por la uniformidad y el brillo del líquido). No se pudo identificar visualmente un punto exacto de goteo en la estructura del vehículo en esta imagen.
+          confianza del modelo 0.85 | calidad 0.64 (factor 1.0) -> confianza ajustada 0.85 | 3 ms | desde cache (la llamada original costo 14961 ms)
+
+  estado de la percepcion: ok=audio,imagen | confianza=0.81
+
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  lectura del reporte: Temperatura alta en subida con vapor por el radiador y mancha verde en el piso (posible fuga de refrigerante).
+    sistema motor | sugiere falla: True | urgencia ALTA
+  inferencia: La telemetría muestra sobretemperatura grave (104.1 °C) y la imagen muestra un charco de refrigerante verde bajo la parte trasera; combinado con el informe de vapor, sugiere una fuga activa de sistema de refrigeración causando sobrecalentamiento.
+  propone INMOVILIZAR / ALTA (confianza 0.85) apoyado en: audio, imagen, telemetria
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad ALTA | confianza 0.834 | tipo de falla SOBRECALENTAMIENTO
+  motivos:
+    - el agente propone INMOVILIZAR con severidad ALTA (confianza 0.85)
+    - R2 · telemetria fuera de umbral (1, magnitud maxima GRAVE): temperatura 104.1 C > critica 98.0 C (se pasa por 6.1 C: GRAVE)
+    - R3 · dos fuentes independientes coinciden: la foto muestra FUGA_REFRIGERANTE (confianza ajustada 0.85) y la telemetria esta en alerta
+
+  mensaje para el mecanico (se leera por TTS):
+    "No la mande. Inmovilice la B-14 y no reanude marcha: hay vapor reportado, telemetría con 104 °C y un charco verde de refrigerante bajo la unidad. Tome fotos del punto de goteo y del nivel del depósito y espere indicaciones del taller."
+
+  run_id h4-b14 | instrucciones agente-v2 | fuentes: audio, imagen, telemetria, dato_maestro
+
+LATENCIAS POR ETAPA
+  STT                        1 ms
+  VISION                     3 ms
+  tool unidad                0 ms
+  tool telemetria            0 ms
+  AGENTE                 15983 ms
+  tokens 2287 entrada / 1500 salida | costo estimado 0.003572 USD
+  total                  15987 ms
+
+PENDIENTE DE APROBACION: la accion propuesta inmoviliza una unidad con ruta
+asignada. La tool `registrar_orden_trabajo` se niega a escribir sin la
+aprobacion del jefe de taller. Ese flujo (aprobar, rechazar, timeout seguro) es
+el Hito 5; hoy la ejecucion termina aqui sin tocar la base.

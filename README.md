@@ -3,11 +3,11 @@
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
 
-> **Estado: Hitos 1, 2 y 3 de 6 completados.** Hoy el sistema percibe (audio e imagen),
-> consulta la telemetría y el dato maestro **por tool**, valida sus entradas, mide cada
-> etapa y tiene una acción con efecto persistente que no se ejecuta sin aprobación humana.
-> El agente que combina las cuatro fuentes (Hito 4), el Human in the Loop y la
-> observabilidad completa (Hito 5) todavía no están.
+> **Estado: Hitos 1 a 4 de 6 completados.** El sistema percibe (audio e imagen), consulta
+> telemetría y dato maestro por tool, **combina las cuatro fuentes en una decisión
+> explicada**, detecta contradicciones entre ellas y recuerda lo que ya concluyó sobre cada
+> unidad. Falta el flujo de aprobación del jefe de taller y la observabilidad completa
+> (Hito 5), y la batería de pruebas adversariales, el informe y el video (Hito 6).
 
 ## El problema
 
@@ -78,16 +78,48 @@ reconstruirla en cada ejecución borraría la evidencia del efecto persistente.
 ## Prueba principal
 
 ```bash
+uv run pytest tests/ -q        # 41 pruebas, sin API
 uv run python smoke_test.py
 ```
 
-Verifica la instalación y **blinda la semilla**: comprueba que C-33/9535 sigue produciendo
+El smoke test verifica la instalación y **blinda la semilla**: comprueba que C-33/9535 sigue produciendo
 los valores fijados en `docs/escenario_fijado.txt`. Si alguien reordena las llamadas al
 generador aleatorio, la secuencia se corre y esta prueba falla de inmediato.
 
 ```bash
-uv run pytest tests/ -v          # 17 pruebas de las tools, sin API
 uv run python demo_tools.py      # recorrido por las tres tools
+uv run python memoria.py         # expediente guardado por unidad
+```
+
+## El agente: quién decide qué
+
+El agente **propone**; una política determinista **dispone**, y solo puede endurecer la
+propuesta, nunca ablandarla.
+
+| Al modelo se le pide | A las reglas en Python les toca |
+|---|---|
+| entender el reporte hablado del mecánico | comparar lecturas contra los umbrales del modelo |
+| combinar evidencia heterogénea y explicarla | la orden de frenos abierta que obliga a inmovilizar |
+| declarar su confianza | detectar contradicciones entre fuentes |
+| redactar el mensaje hablado | escalar por reincidencia de la misma unidad |
+
+Cinco reglas (`agente/politica.py`), cada una con su motivo escrito en la salida: el jefe
+de taller no lee "el sistema dice que la inmovilice", sino *"orden OT-B-09-2 de FRENOS
+abierta hace 13 días, marcada `inmoviliza_siempre` en el catálogo"*.
+
+Las cuatro acciones posibles son `LIBERAR`, `PROGRAMAR`, `INMOVILIZAR` y `NO_DECIDIR`. La
+última es la respuesta cuando dos fuentes se contradicen: el sistema no elige una y sigue,
+registra la discrepancia y escala.
+
+```bash
+# contradicción: el mecánico y la foto dicen que está bien, el taller tiene una orden abierta
+uv run python main.py --unidad B-23 --audio data/media/b23_lista.mp3 \
+    --imagen data/media/b23_motor_limpio.png
+
+# memoria: el mismo reporte decide distinto según haya o no antecedente del mismo día
+uv run python main.py --unidad B-11 --audio data/media/b11_primera.mp3 --momento 2026-11-30T06:12:00
+uv run python main.py --unidad B-11 --audio data/media/b11_segunda.mp3 --momento 2026-11-30T14:40:00
+uv run python main.py --unidad B-11 --audio data/media/b11_segunda.mp3 --momento 2026-11-30T14:40:00 --sin-memoria
 ```
 
 ## Las tres tools
@@ -132,6 +164,12 @@ escenario.py           LA SEMILLA ACTÚA AQUÍ: 4 elementos + reglas de negocio 
 cargar_datos.py        catálogo CSV + escenario -> data/flota.db (dato maestro)
 main.py                orquestador CLI
 tools.py               las tres tools con contrato tipado y manejo de errores
+agente/
+  instrucciones.py     ficha del agente e instrucciones VERSIONADAS (agente-v2)
+  esquemas.py          PropuestaAgente (el modelo) y DecisionFinal (la política)
+  politica.py          reglas deterministas, discrepancias y cierres a NO_DECIDIR
+  agente.py            arma el contexto, llama al modelo y aplica la política
+memoria.py             expediente por unidad, con ventana de 24 h
 demo_tools.py          recorrido por las tools, con el efecto persistente verificado
 generar_media.py       material de prueba sintético (voz, fotos, archivos inválidos)
 smoke_test.py          prueba mínima sin API; blinda los valores de la semilla

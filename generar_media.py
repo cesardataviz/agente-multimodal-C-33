@@ -60,6 +60,23 @@ REPORTES = {
         "niveles bien, no gotea, todo normal.",
         "echo",
     ),
+    # Caso de MEMORIA: dos reportes de la misma unidad el mismo dia (reporte 8).
+    "b16_primera": (
+        "Jefe, a la be dieciseis se le apago el tablero un momento y vibra en la pista, "
+        "pero jala bien. Le aviso por si acaso.",
+        "onyx",
+    ),
+    "b16_segunda": (
+        "Jefe, la be dieciseis otra vez. Se le volvio a apagar el tablero y ahora vibra "
+        "mas fuerte. Es la segunda vez hoy.",
+        "onyx",
+    ),
+    # Caso de DISCREPANCIA audio contra telemetria (reporte 6).
+    "b21_normal": (
+        "Jefe, la be veintiuno esta normal, la revise y no le veo nada. Me dicen que el "
+        "sistema la esta marcando por aceite, pero yo no veo ninguna mancha.",
+        "echo",
+    ),
     "b18_primera": (
         "Jefe, la be dieciocho calienta un poco, nada grave, pero queria avisarle "
         "antes de que salga a Arequipa.",

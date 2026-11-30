@@ -20,3 +20,6 @@ data/cache/
 
 # Trazas locales de ejecucion (se versiona una muestra en evidencia/)
 trazas/*.jsonl
+
+# Memoria del agente (se regenera ejecutando los casos)
+data/memoria.jsonl

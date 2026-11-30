@@ -1,0 +1,51 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.9, pytest-9.2.0, pluggy-1.7.0 -- E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 41 items
+
+tests/test_memoria.py::test_guarda_y_recupera_por_unidad PASSED          [  2%]
+tests/test_memoria.py::test_la_ventana_deja_fuera_lo_viejo PASSED        [  4%]
+tests/test_memoria.py::test_devuelve_lo_mas_reciente_primero PASSED      [  7%]
+tests/test_memoria.py::test_sin_expediente_no_falla PASSED               [  9%]
+tests/test_memoria.py::test_una_linea_corrupta_no_tumba_la_memoria PASSED [ 12%]
+tests/test_memoria.py::test_el_resumen_del_prompt_es_corto PASSED        [ 14%]
+tests/test_memoria.py::test_sin_antecedentes_el_resumen_lo_dice PASSED   [ 17%]
+tests/test_memoria.py::test_olvidar_borra_el_expediente PASSED           [ 19%]
+tests/test_politica.py::test_r1_orden_critica_inmoviliza_aunque_el_agente_diga_liberar PASSED [ 21%]
+tests/test_politica.py::test_r2_alerta_grave_inmoviliza PASSED           [ 24%]
+tests/test_politica.py::test_r2_alerta_marginal_no_inmoviliza PASSED     [ 26%]
+tests/test_politica.py::test_r3_foto_y_telemetria_coinciden PASSED       [ 29%]
+tests/test_politica.py::test_r4_servicio_vencido_programa PASSED         [ 31%]
+tests/test_politica.py::test_r5_memoria_convierte_programar_en_inmovilizar PASSED [ 34%]
+tests/test_politica.py::test_contradiccion_obligatoria_no_decide PASSED  [ 36%]
+tests/test_politica.py::test_una_propuesta_dura_no_resuelve_la_contradiccion PASSED [ 39%]
+tests/test_politica.py::test_la_discrepancia_no_rebaja_una_regla_dura PASSED [ 41%]
+tests/test_politica.py::test_confianza_baja_no_libera PASSED             [ 43%]
+tests/test_politica.py::test_unidad_sana_se_libera PASSED                [ 46%]
+tests/test_politica.py::test_reporte_humano_sin_respaldo_se_escala PASSED [ 48%]
+tests/test_politica.py::test_sin_propuesta_del_agente_las_reglas_deciden PASSED [ 51%]
+tests/test_politica.py::test_tipo_de_falla_sale_del_catalogo[B-09-FRENOS] PASSED [ 53%]
+tests/test_politica.py::test_tipo_de_falla_sale_del_catalogo[B-14-SOBRECALENTAMIENTO] PASSED [ 56%]
+tests/test_politica.py::test_tipo_de_falla_sale_del_catalogo[B-21-FUGA_ACEITE] PASSED [ 58%]
+tests/test_tools.py::test_ficha_devuelve_dato_maestro PASSED             [ 60%]
+tests/test_tools.py::test_ficha_acepta_minusculas_y_espacios PASSED      [ 63%]
+tests/test_tools.py::test_unidad_inexistente_no_devuelve_lista_vacia PASSED [ 65%]
+tests/test_tools.py::test_ordenes_abiertas_traen_el_catalogo_de_la_falla PASSED [ 68%]
+tests/test_tools.py::test_consulta_no_puede_escribir PASSED              [ 70%]
+tests/test_tools.py::test_telemetria_compara_contra_los_umbrales_del_modelo PASSED [ 73%]
+tests/test_tools.py::test_telemetria_sin_alerta_en_unidad_sana PASSED    [ 75%]
+tests/test_tools.py::test_no_existe_es_distinto_de_sin_datos PASSED      [ 78%]
+tests/test_tools.py::test_sin_aprobacion_no_escribe_nada PASSED          [ 80%]
+tests/test_tools.py::test_rechazo_humano_no_escribe_nada PASSED          [ 82%]
+tests/test_tools.py::test_aprobada_produce_efecto_persistente PASSED     [ 85%]
+tests/test_tools.py::test_idempotencia_por_run_id PASSED                 [ 87%]
+tests/test_tools.py::test_timeout_seguro_deja_la_unidad_retenida PASSED  [ 90%]
+tests/test_tools.py::test_argumentos_invalidos[campos0-TIPO_FALLA_INVALIDO] PASSED [ 92%]
+tests/test_tools.py::test_argumentos_invalidos[campos1-SEVERIDAD_INVALIDA] PASSED [ 95%]
+tests/test_tools.py::test_argumentos_invalidos[campos2-ESTADO_INVALIDO] PASSED [ 97%]
+tests/test_tools.py::test_argumentos_invalidos[campos3-UNIDAD_NO_EXISTE] PASSED [100%]
+
+============================= 41 passed in 4.91s ==============================

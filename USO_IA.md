@@ -22,6 +22,9 @@ final. El enunciado exige además **al menos un caso en que la herramienta se eq
 | 2 | `percepcion/validaciones.py` | validaciones de formato y tamaño, y la idea de medir nitidez con `FIND_EDGES` | cambié la fórmula de calidad tras comprobar que le daba 0.443 a una foto desenfocada (D8), y agregué el rechazo por calidad antes de llamar a la API |
 | 3 | `tools.py` | estructura de las tres tools con contratos pydantic y códigos de error | exigí que la aprobación fuera un argumento de la tool y no una comprobación del orquestador (D12), abrí la base en modo `ro` en las consultas (D13) y añadí la idempotencia por `run_id` (D14) |
 | 3 | `tests/test_tools.py` | pruebas del camino feliz de cada tool | agregué los casos que de verdad importan: que la falta de aprobación y el rechazo **no dejen rastro en la base**, que `UNIDAD_NO_EXISTE` y `SIN_TELEMETRIA` no se confundan, y que la base en modo `ro` rechace un `UPDATE` |
+| 4 | `agente/politica.py` | estructura de reglas con motivos y detección de discrepancias | separé el **piso de reglas** de la propuesta del modelo tras ver que una propuesta dura tapaba la contradicción de B-23; y añadí los dos cierres hacia `NO_DECIDIR` |
+| 4 | `agente/instrucciones.py` | ficha del agente y reglas de autoridad entre fuentes | reescribí a v2 con la escala de proporción después de medir que escalaba 5 de 7 casos |
+| 4 | `memoria.py` | expediente en JSONL con ventana | añadí el interruptor `--sin-memoria`, que es lo que permite demostrar que la memoria cambia la decisión en vez de afirmarlo |
 
 ## Decisiones propias que la IA no habría tomado
 
@@ -72,6 +75,20 @@ final. El enunciado exige además **al menos un caso en que la herramienta se eq
 - **Cómo lo corregí:** `latencia_ms` pasó a medir el costo real de la caché y la original
   se conserva en `latencia_original_ms`. Decisión D11. Evidencia 11.
 
-**Patrón común de los tres:** el código propuesto funcionaba y producía salidas creíbles.
+### Caso 4 · El agente que inmovilizaba casi todo (Hito 4)
+
+- **Qué propuso:** unas instrucciones de agente bien estructuradas —rol, autoridad entre
+  fuentes, formato de salida, límites— que parecían completas.
+- **Por qué no servía:** sobre los casos de prueba, el agente propuso `INMOVILIZAR` en 5 de
+  7, incluida una unidad cuya única evidencia era una presión 0.27 bar por debajo del
+  mínimo y un chirrido que el propio mecánico describió como leve. Un sistema que
+  inmoviliza todo no ayuda a decidir, y además dejaba sin margen a la memoria.
+- **Cómo lo corregí:** en vez de insistir en el prompt, me pregunté qué dato le faltaba. No
+  podía distinguir una desviación de 0.8 °C de una de 6.1 °C porque nadie se lo decía. Se
+  arregló con dos cambios: la tool de telemetría ahora calcula el margen en unidades
+  físicas y lo clasifica MARGINAL / CLARA / GRAVE (D16), y las instrucciones v2 añaden la
+  escala de proporción (D15). Evidencia 22.
+
+**Patrón común de los cuatro:** el código propuesto funcionaba y producía salidas creíbles.
 Lo que falló fue la verificación, y los tres se detectaron probando el caso en que el
 sistema **no** debía encontrar nada.

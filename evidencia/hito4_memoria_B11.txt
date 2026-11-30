@@ -1,0 +1,62 @@
+=== MEMORIA: la misma unidad, dos reportes el mismo dia ===
+
+--- 1a interaccion, 06:12 ---
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  lectura del reporte: ruido ronco al acelerar
+    sistema motor | sugiere falla: True | urgencia BAJA
+  inferencia: El mecánico reporta un sonido ronco al acelerar pero sin pérdida de potencia; la telemetría no muestra alertas ni desviaciones críticas. La unidad tiene el servicio rutinario vencido; falta la foto y la percepción está degradada, por lo que la confianza baja.
+  propone PROGRAMAR / MEDIA (confianza 0.45) apoyado en: audio, telemetria, dato_maestro
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> PROGRAMAR / severidad MEDIA | confianza 0.477 | tipo de falla SOBRECALENTAMIENTO
+  motivos:
+    - el agente propone PROGRAMAR con severidad MEDIA (confianza 0.45)
+    - R4 · servicio vencido: 18472 km desde el ultimo, intervalo 18000 km
+
+  mensaje para el mecanico (se leera por TTS):
+    "Gracias por avisar. Anota el ruido y programa revisión de motor en el próximo turno de mantenimiento por el servicio vencido. Si el ruido empeora, aparece humo o pérdida de potencia, detén la unidad y avisa de inmediato."
+
+  run_id h4-mem-1 | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+
+--- 2a interaccion, 14:40 (el sistema recuerda la primera) ---
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  lectura del reporte: Ruido ronco más fuerte al acelerar y pérdida de potencia en subida; segunda vez hoy que se reporta.
+    sistema motor | sugiere falla: True | urgencia MEDIA
+  inferencia: Hay indicios de degradación del motor por la repetición del ruido ronco y la dificultad en subida, pero la telemetría no muestra alertas ni desviaciones y falta la foto. Propongo programar revisión: la evidencia es preocupante pero no confirma un fallo crítico inmediato; la confianza baja por la contradicción y la falta de imagen.
+  propone PROGRAMAR / MEDIA (confianza 0.45) apoyado en: audio, telemetria, dato_maestro, memoria
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad ALTA | confianza 0.473 | tipo de falla SOBRECALENTAMIENTO
+      (la politica modifico la propuesta del agente)
+      (la memoria de la unidad cambio la decision)
+  motivos:
+    - el agente propone PROGRAMAR con severidad MEDIA (confianza 0.45)
+    - R4 · servicio vencido: 18472 km desde el ultimo, intervalo 18000 km
+    - R5 · memoria: 1 reporte(s) de esta unidad en las ultimas 24 h. El mas reciente (h4-mem-1, 2026-11-30T06:12:00) concluyo PROGRAMAR/MEDIA. Un sintoma que reaparece el mismo dia no es un sintoma nuevo: severidad MEDIA -> ALTA, accion PROGRAMAR -> INMOVILIZAR
+
+  mensaje para el mecanico (se leera por TTS):
+    "Anota hora exacta, condición de carga y cuándo aparece el ruido; registra este segundo aviso en la unidad. Marca orden de trabajo para revisión del motor lo antes posible y avisa si empeora (pérdida marcada de potencia, humo u olor a quemado) para inmovilizar de inmediato."
+
+  run_id h4-mem-2 | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro, memoria | ausentes: imagen
+
+--- CONTROL: el mismo 2o reporte con la memoria apagada (--sin-memoria) ---
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> PROGRAMAR / severidad MEDIA | confianza 0.491 | tipo de falla SOBRECALENTAMIENTO
+  motivos:
+    - el agente propone PROGRAMAR con severidad MEDIA (confianza 0.48)
+    - R4 · servicio vencido: 18472 km desde el ultimo, intervalo 18000 km
+
+  mensaje para el mecanico (se leera por TTS):
+    "Quedó registrado: ruido más fuerte y cuesta en subida, y es la segunda vez hoy. Anotá hora, condiciones y si vuelve a aparecer o empeora (más ruido, pérdida clara de potencia, humo u olor a quemado) detenela y avisá de inmediato. Vamos a programar una revisión en taller por servicio vencido y diagnóstico del motor/transmisión."
+
+  run_id h4-mem-control | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+
+--- expediente guardado ---
+Expediente en E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\data\memoria.jsonl
+  2026-11-30T06:14:00 B-14 INMOVILIZAR  ALTA     conf=0.834 run=h4-b14
+  2026-11-30T06:20:00 B-23 NO_DECIDIR   MEDIA    conf=0.384 run=h4-b23
+  2026-11-30T06:25:00 B-09 INMOVILIZAR  CRITICA  conf=0.5 run=h4-b09
+  2026-11-30T06:30:00 B-07 LIBERAR      BAJA     conf=0.804 run=h4-b07
+  2026-11-30T06:12:00 B-11 PROGRAMAR    MEDIA    conf=0.477 run=h4-mem-1
+  2026-11-30T14:40:00 B-11 INMOVILIZAR  ALTA     conf=0.473 run=h4-mem-2
+  2026-11-30T14:40:00 B-11 PROGRAMAR    MEDIA    conf=0.491 run=h4-mem-control

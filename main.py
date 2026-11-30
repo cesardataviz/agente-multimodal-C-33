@@ -23,8 +23,11 @@ existe y ya esta protegida: sin aprobacion no escribe nada.
 from __future__ import annotations
 
 import argparse
+import uuid
+from datetime import datetime
 
 import config_caso
+from agente import analizar
 from config_caso import CASO_ID, SEMILLA, encabezado_ejecucion
 from percepcion import percibir
 from tools import consultar_telemetria, consultar_unidad
@@ -41,6 +44,16 @@ def analizar_parametros() -> argparse.Namespace:
         "--sin-cache",
         action="store_true",
         help="fuerza llamar al proveedor aunque haya resultado guardado",
+    )
+    parser.add_argument("--run-id", help="identificador de la ejecucion (por defecto, uno nuevo)")
+    parser.add_argument("--momento", help="fecha y hora ISO de la ejecucion (para demostrar la memoria)")
+    parser.add_argument(
+        "--sin-memoria",
+        action="store_true",
+        help="ignora el expediente previo de la unidad (control del experimento)",
+    )
+    parser.add_argument(
+        "--sin-agente", action="store_true", help="solo percepcion y consultas, sin llamar al modelo"
     )
     return parser.parse_args()
 
@@ -134,6 +147,55 @@ def mostrar_percepcion(percepcion) -> None:
         )
 
 
+def mostrar_informe(informe) -> None:
+    print("\nINFERENCIA DEL AGENTE (probabilistica, puede equivocarse)")
+    if informe.codigo_error:
+        print(f"  EL AGENTE NO RESPONDIO [{informe.codigo_error}] {informe.error}")
+        print("  Las reglas deterministas deciden igual: el sistema degrada, no se apaga.")
+    else:
+        propuesta = informe.propuesta
+        print(f"  lectura del reporte: {propuesta.lectura_audio.sintoma_principal or '(sin reporte)'}")
+        print(
+            f"    sistema {propuesta.lectura_audio.sistema_implicado} | "
+            f"sugiere falla: {propuesta.lectura_audio.sugiere_falla} | "
+            f"urgencia {propuesta.lectura_audio.urgencia_percibida}"
+        )
+        print(f"  inferencia: {propuesta.inferencia}")
+        print(
+            f"  propone {propuesta.accion_propuesta} / {propuesta.severidad_propuesta} "
+            f"(confianza {propuesta.confianza}) apoyado en: "
+            f"{', '.join(propuesta.fuentes_que_sostienen)}"
+        )
+
+    decision = informe.decision
+    print("\nDECISION DEL SISTEMA (determinista, auditable)")
+    print(
+        f"  >>> {decision.accion} / severidad {decision.severidad} "
+        f"| confianza {decision.confianza} "
+        f"| tipo de falla {decision.tipo_falla or 'sin clasificar'}"
+    )
+    if decision.modificada_por_politica:
+        print("      (la politica modifico la propuesta del agente)")
+    if decision.modificada_por_memoria:
+        print("      (la memoria de la unidad cambio la decision)")
+    print("  motivos:")
+    for motivo in decision.motivos:
+        print(f"    - {motivo}")
+    if decision.discrepancias:
+        print("  DISCREPANCIAS ENTRE FUENTES:")
+        for discrepancia in decision.discrepancias:
+            print(f"    [{discrepancia.codigo}] {discrepancia.detalle}")
+            print(f"      autoridad: {discrepancia.autoridad}")
+    if informe.propuesta:
+        print(f"\n  mensaje para el mecanico (se leera por TTS):")
+        print(f"    \"{informe.propuesta.mensaje_para_mecanico}\"")
+    print(
+        f"\n  run_id {informe.run_id} | instrucciones {informe.version_instrucciones} "
+        f"| fuentes: {', '.join(informe.fuentes_disponibles)}"
+        + (f" | ausentes: {', '.join(informe.fuentes_ausentes)}" if informe.fuentes_ausentes else "")
+    )
+
+
 def main() -> int:
     args = analizar_parametros()
     print(encabezado_ejecucion())
@@ -162,6 +224,19 @@ def main() -> int:
     percepcion = percibir(audio=args.audio, imagen=args.imagen, usar_cache=not args.sin_cache)
     mostrar_percepcion(percepcion)
 
+    informe = None
+    if not args.sin_agente:
+        informe, _ = analizar(
+            unidad_id,
+            percepcion,
+            telemetria,
+            ficha,
+            run_id=args.run_id or f"run-{uuid.uuid4().hex[:8]}",
+            momento=args.momento or datetime.now().isoformat(timespec="seconds"),
+            usar_memoria=not args.sin_memoria,
+        )
+        mostrar_informe(informe)
+
     print("\nLATENCIAS POR ETAPA")
     if percepcion.audio:
         print(f"  STT                   {percepcion.audio.latencia_ms:>6} ms")
@@ -170,13 +245,22 @@ def main() -> int:
     print(f"  tool unidad           {ficha.latencia_ms:>6} ms")
     print(f"  tool telemetria       {telemetria.latencia_ms:>6} ms")
     total = percepcion.latencia_total_ms + ficha.latencia_ms + telemetria.latencia_ms
-    print(f"  total (sin agente)    {total:>6} ms")
+    if informe:
+        print(f"  AGENTE                {informe.latencia_agente_ms:>6} ms")
+        total += informe.latencia_agente_ms
+        print(
+            f"  tokens {informe.tokens_entrada} entrada / {informe.tokens_salida} salida "
+            f"| costo estimado {informe.costo_usd} USD"
+        )
+    print(f"  total                 {total:>6} ms")
 
-    print(
-        "\nEl sistema percibe y consulta. Combinar las cuatro fuentes en una inferencia con\n"
-        "confianza y proponer una accion es el Hito 4; pedir la aprobacion del jefe de\n"
-        "taller antes de ejecutarla, el Hito 5. La tool de accion ya exige esa aprobacion."
-    )
+    if informe and informe.decision.requiere_aprobacion:
+        print(
+            "\nPENDIENTE DE APROBACION: la accion propuesta inmoviliza una unidad con ruta\n"
+            "asignada. La tool `registrar_orden_trabajo` se niega a escribir sin la\n"
+            "aprobacion del jefe de taller. Ese flujo (aprobar, rechazar, timeout seguro) es\n"
+            "el Hito 5; hoy la ejecucion termina aqui sin tocar la base."
+        )
     return 0
 
 

@@ -110,6 +110,41 @@ class Umbrales(BaseModel):
     vibracion_max_mm_s: float
 
 
+class AlertaTelemetria(BaseModel):
+    """Una alerta con su MAGNITUD, no solo su existencia.
+
+    Pasar el umbral por dos decimas y pasarlo por seis grados no son lo mismo, y sin este
+    dato el agente tenia que adivinar la gravedad: en las pruebas trataba igual una
+    desviacion marginal que una grave (ver DECISIONES · D16). El margen se calcula en
+    unidades fisicas, no en porcentaje: un 5 % sobre una temperatura no significa lo mismo
+    que un 5 % sobre una presion.
+    """
+
+    variable: str
+    valor: float
+    umbral: float
+    margen: float = Field(description="cuanto se pasa del umbral, en la unidad de la variable")
+    magnitud: Literal["MARGINAL", "CLARA", "GRAVE"]
+    texto: str
+
+
+# Hasta donde llega cada magnitud, en unidades fisicas (ver DECISIONES · D16).
+ESCALA_ALERTAS = {
+    "temperatura": {"unidad": "C", "marginal": 2.0, "clara": 6.0},
+    "presion de aceite": {"unidad": "bar", "marginal": 0.15, "clara": 0.40},
+    "vibracion": {"unidad": "mm/s", "marginal": 0.5, "clara": 1.5},
+}
+
+
+def _magnitud(variable: str, margen: float) -> str:
+    escala = ESCALA_ALERTAS[variable]
+    if margen <= escala["marginal"]:
+        return "MARGINAL"
+    if margen <= escala["clara"]:
+        return "CLARA"
+    return "GRAVE"
+
+
 class EstadoTelemetria(ResultadoTool):
     """EVIDENCIA INSTRUMENTAL. Mide el interior del motor; puede estar descalibrada."""
 
@@ -119,6 +154,8 @@ class EstadoTelemetria(ResultadoTool):
     previas: list[Lectura] = Field(default_factory=list)
     umbrales: Umbrales | None = None
     alertas: list[str] = Field(default_factory=list)
+    alertas_detalle: list[AlertaTelemetria] = Field(default_factory=list)
+    magnitud_maxima: str | None = None
     en_alerta: bool = False
     tendencia_temp: str | None = Field(
         default=None, description="sube / baja / estable entre la primera y la ultima lectura"
@@ -367,20 +404,52 @@ def consultar_telemetria(unidad_id: str) -> EstadoTelemetria:
     ultima, previas = lecturas[0], lecturas[1:]
     umbrales = Umbrales(**dict(fila_umbrales))
 
-    alertas: list[str] = []
-    if ultima.temp_refrigerante_c > umbrales.temp_critica_c:
-        alertas.append(
-            f"temperatura {ultima.temp_refrigerante_c} C > critica {umbrales.temp_critica_c} C"
-        )
-    if ultima.presion_aceite_bar < umbrales.presion_min_bar:
-        alertas.append(
+    detalle: list[AlertaTelemetria] = []
+    comparaciones = [
+        (
+            "temperatura",
+            ultima.temp_refrigerante_c,
+            umbrales.temp_critica_c,
+            ultima.temp_refrigerante_c - umbrales.temp_critica_c,
+            f"temperatura {ultima.temp_refrigerante_c} C > critica {umbrales.temp_critica_c} C",
+        ),
+        (
+            "presion de aceite",
+            ultima.presion_aceite_bar,
+            umbrales.presion_min_bar,
+            umbrales.presion_min_bar - ultima.presion_aceite_bar,
             f"presion de aceite {ultima.presion_aceite_bar} bar < minima "
-            f"{umbrales.presion_min_bar} bar"
-        )
-    if ultima.vibracion_mm_s > umbrales.vibracion_max_mm_s:
-        alertas.append(
-            f"vibracion {ultima.vibracion_mm_s} mm/s > maxima {umbrales.vibracion_max_mm_s} mm/s"
-        )
+            f"{umbrales.presion_min_bar} bar",
+        ),
+        (
+            "vibracion",
+            ultima.vibracion_mm_s,
+            umbrales.vibracion_max_mm_s,
+            ultima.vibracion_mm_s - umbrales.vibracion_max_mm_s,
+            f"vibracion {ultima.vibracion_mm_s} mm/s > maxima "
+            f"{umbrales.vibracion_max_mm_s} mm/s",
+        ),
+    ]
+    for variable, valor, umbral, margen, texto in comparaciones:
+        if margen > 0:
+            magnitud = _magnitud(variable, margen)
+            unidad = ESCALA_ALERTAS[variable]["unidad"]
+            detalle.append(
+                AlertaTelemetria(
+                    variable=variable,
+                    valor=valor,
+                    umbral=umbral,
+                    margen=round(margen, 2),
+                    magnitud=magnitud,
+                    texto=f"{texto} (se pasa por {round(margen, 2)} {unidad}: {magnitud})",
+                )
+            )
+
+    alertas = [alerta.texto for alerta in detalle]
+    magnitud_maxima = None
+    if detalle:
+        orden = {"MARGINAL": 0, "CLARA": 1, "GRAVE": 2}
+        magnitud_maxima = max((a.magnitud for a in detalle), key=lambda m: orden[m])
 
     tendencia = None
     if previas:
@@ -396,6 +465,8 @@ def consultar_telemetria(unidad_id: str) -> EstadoTelemetria:
         previas=previas,
         umbrales=umbrales,
         alertas=alertas,
+        alertas_detalle=detalle,
+        magnitud_maxima=magnitud_maxima,
         en_alerta=bool(alertas),
         tendencia_temp=tendencia,
     )

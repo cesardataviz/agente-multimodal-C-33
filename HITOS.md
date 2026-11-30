@@ -8,8 +8,8 @@ El plan completo está en `../PLAN_C-33.md`.
 | 1 | Escenario, semilla y datos | ✅ completado |
 | 2 | Percepción: audio (STT) e imagen (visión) | ✅ completado |
 | 3 | Datos y tools (consulta + acción persistente) | ✅ completado |
-| 4 | Agente multimodal, memoria y contradicción | ⬜ siguiente |
-| 5 | Human in the Loop y observabilidad | ⬜ |
+| 4 | Agente multimodal, memoria y contradicción | ✅ completado |
+| 5 | Human in the Loop y observabilidad | ⬜ siguiente |
 | 6 | Robustez, informe y video | ⬜ |
 
 ---
@@ -273,4 +273,93 @@ D12 (el control en la tool), D13 (solo lectura y sin SQL libre) y D14 (idempoten
    ⬅ *pendiente*
 5. **La comparación contra los umbrales se hace en Python y no se le pregunta al modelo.
    ¿Qué más de mi sistema debería seguir esa misma regla?**
+   ⬅ *pendiente*
+
+---
+
+## Hito 4 · Agente multimodal, memoria y contradicción — ✅ completado (2026-11-30)
+
+**Qué se construyó**
+
+- `agente/instrucciones.py`: ficha completa del agente (objetivo, responsabilidades,
+  límites, entradas, salidas, herramientas) e instrucciones **versionadas**, hoy en `agente-v2`.
+  La versión viaja en cada informe y en cada traza.
+- `agente/esquemas.py`: dos objetos separados a propósito — `PropuestaAgente` (lo que dice
+  el modelo, probabilístico) y `DecisionFinal` (lo que decide la política, determinista).
+- `agente/politica.py`: el núcleo. Cinco reglas con su motivo explícito (R1 orden crítica
+  abierta, R2 telemetría según **cuánto** se pasa del umbral, R3 dos fuentes que coinciden,
+  R4 servicio vencido, R5 memoria), cuatro detectores de contradicción entre fuentes, y los
+  dos cierres que llevan a `NO_DECIDIR`.
+- `agente/agente.py`: arma el contexto con las cuatro fuentes más la memoria, llama al
+  modelo con salida estructurada, aplica la política y registra la interacción.
+- `memoria.py`: expediente por unidad en JSONL, con ventana de 24 h.
+- 24 pruebas nuevas (41 en total) sobre política y memoria, **sin API**.
+
+**Las reglas y lo que el modelo no decide**
+
+El agente propone; la política dispone, y **solo puede endurecer**. Si el agente dice
+LIBERAR y hay una orden de frenos abierta, la unidad se inmoviliza igual. Todo lo que
+cuesta dinero o seguridad —comparar umbrales, leer un flag del catálogo, detectar una
+contradicción, escalar por reincidencia— está en Python y deja su motivo escrito.
+
+**Qué falló** (dos hallazgos reales más)
+
+4. **El agente escalaba casi todo.** Con las instrucciones v1 propuso INMOVILIZAR en 5 de
+   7 casos, incluida la B-02, cuya única evidencia era una presión 0.27 bar por debajo del
+   mínimo y un chirrido que el propio mecánico describió como leve. Un sistema que
+   inmoviliza todo no ayuda a decidir, y además dejaba sin margen a la memoria.
+   *Causa raíz:* dos cosas, no una. Las instrucciones no decían **cuándo** corresponde cada
+   acción, y al agente le faltaba un dato para distinguir gravedades: solo sabía que había
+   una alerta, no cuánto se pasaba del umbral.
+   *Solución:* instrucciones v2 con la escala de proporción, y la tool de telemetría ahora
+   informa el margen en unidades físicas clasificado `MARGINAL` / `CLARA` / `GRAVE`. Después
+   del cambio, B-07 se libera, B-23 el propio agente lo manda a `NO_DECIDIR` y B-14 sigue
+   inmovilizándose.
+5. **La contradicción quedaba tapada por la propuesta del modelo.** En B-23 el agente
+   proponía INMOVILIZAR por la orden abierta, y como mi condición miraba la acción ya
+   combinada, la discrepancia no llegaba a `NO_DECIDIR`.
+   *Solución:* separar el **piso de reglas** (lo que obligan los hechos) de la propuesta del
+   modelo. Una contradicción sin resolver no se tapa con que el agente, por su cuenta, haya
+   propuesto algo duro.
+
+**Qué aprendí**
+
+- La frontera entre inferencia y acción no se sostiene con un comentario: se sostiene con
+  dos objetos distintos y una función que solo puede endurecer.
+- Cuando un modelo se equivoca sistemáticamente, antes de cambiarlo conviene preguntarse
+  **qué dato le falta**. Aquí no era terquedad: no podía distinguir 0.8 °C de 6.1 °C de
+  exceso porque nadie se lo decía.
+- Una contradicción entre fuentes tiene que detectarse en código. Un modelo de lenguaje
+  tiende a construir una historia coherente: explica la contradicción en vez de señalarla.
+- La memoria sirve solo si se puede apagar para comparar. El control `--sin-memoria` sobre
+  el mismo audio es lo que demuestra que cambia la decisión y no es decorativa.
+
+**Qué decisión cambió**
+
+D15 (el agente propone, la política dispone), D16 (la magnitud de la desviación como dato,
+no como intuición) y D17 (la memoria como archivo propio con ventana, no como historial).
+
+**Evidencia**
+
+`EVIDENCIAS.md` · evidencias 17 a 23.
+
+### Preguntas de razonamiento del Hito 4
+
+> Responder con mis palabras antes de pasar al Hito 5.
+
+1. **Explica con mi propio ejemplo la diferencia entre la memoria de mi aplicación y el
+   entrenamiento del modelo.** (Está en el encabezado de `memoria.py`; hay que poder
+   decirlo sin leerlo.)
+   ⬅ *pendiente*
+2. **¿Qué parte de mi sistema es probabilística y qué parte determinista? ¿Qué pasaría si
+   invirtiera los papeles?**
+   ⬅ *pendiente*
+3. **En B-23 el sistema no decide. ¿Por qué eso es mejor que inmovilizar por si acaso?
+   ¿Qué pasaría en producción con esa unidad?**
+   ⬅ *pendiente*
+4. **La política solo puede endurecer la propuesta del agente, nunca ablandarla. ¿Qué
+   riesgo introduce esa asimetría?**
+   ⬅ *pendiente*
+5. **Si el modelo no responde, el sistema decide igual con las reglas. ¿En qué casos eso
+   es suficiente y en cuáles no?**
    ⬅ *pendiente*

@@ -1,0 +1,53 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+DATO MAESTRO (tool consultar_unidad | tiene autoridad, puede estar desactualizado)
+  unidad B-07 | Volvo 9800 DD (2020)
+  estado operativo: OPERATIVA
+  km total 301400 | desde el ultimo servicio 13202 de 25000 -> al dia
+  ordenes de trabajo abiertas: 0
+  asignacion de hoy: R-04 Arequipa-Cusco (520 km, perfil sierra_alta) salida 2026-11-30T06:00
+  pasajeros 27/56 (ocupacion 0.48) -> criticidad ALTA
+  [1 ms]
+
+EVIDENCIA INSTRUMENTAL (tool consultar_telemetria | puede estar descalibrada)
+  lectura de 2026-11-30T05:55 (tendencia de temperatura: sube)
+    temperatura refrigerante 99.0 C (critica 105.0)
+    presion de aceite        2.87 bar (minima 1.8)
+    vibracion                4.1 mm/s (maxima 5.5)
+  alertas: ninguna
+  [0 ms | 2 lecturas previas]
+
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe. Redice la B07 antes de que salga a Cusco. No veo nada raro. Niveles bien. No botea. Todo normal."
+          confianza 0.722 (prob_media 0.722, no_speech 0.0) | 11.25 s | 0 ms | desde cache (la llamada original costo 2722 ms)
+  imagen: SIN_HALLAZGO en rueda trasera y paso de rueda (lado lateral del ómnibus)
+          No se observan líquidos, manchas húmedas ni charcos en la rueda, la llanta ni en el pavimento adyacente. Superficies aparentan secas.
+          descarto: Se consideró la posibilidad de una fuga de aceite (manchas oscuras, brillo oleoso) pero no hay manchas ni acumulaciones en el suelo ni en la carcasa de la rueda. Se consideró fuga de refrigerante (color verde/azulado) pero no hay decoloración ni residuos. Se consideró condensado/agua del aire acondicionado (incoloro) pero no se aprecia humedad ni charco. También se evaluó bajo inflado o daño visible del neumático, pero no hay deformaciones evidentes en el flanco ni cortes visibles.
+          confianza del modelo 0.9 | calidad 0.714 (factor 1.0) -> confianza ajustada 0.9 | 3 ms | desde cache (la llamada original costo 10488 ms)
+
+  estado de la percepcion: ok=audio,imagen | confianza=0.81
+
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  lectura del reporte: Solicitud de revisión pre-salida; el mecánico indica que no hay anomalías (niveles bien, no bota, todo normal).
+    sistema NINGUNO | sugiere falla: False | urgencia MEDIA
+  inferencia: No hay evidencia de falla: telemetría dentro de límites sin alertas, foto sin signos externos de fugas y el mecánico no reporta problemas; la unidad parece apta para la salida con vigilancia.
+  propone LIBERAR / BAJA (confianza 0.8) apoyado en: audio, imagen, telemetria, dato_maestro
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> LIBERAR / severidad BAJA | confianza 0.804 | tipo de falla sin clasificar
+  motivos:
+    - el agente propone LIBERAR con severidad BAJA (confianza 0.8)
+
+  mensaje para el mecanico (se leera por TTS):
+    "Según telemetría (T=99°C) y la inspección visual no se ven fugas ni alertas; no hay hallazgos. Preparar la unidad para salida y vigilar temperatura y niveles en el arranque; si la temperatura sube rápido o aparece olor/humo/fuga, detener y avisar de inmediato."
+
+  run_id h4-b07 | instrucciones agente-v2 | fuentes: audio, imagen, telemetria, dato_maestro
+
+LATENCIAS POR ETAPA
+  STT                        0 ms
+  VISION                     3 ms
+  tool unidad                1 ms
+  tool telemetria            0 ms
+  AGENTE                 18443 ms
+  tokens 2126 entrada / 1787 salida | costo estimado 0.004105 USD
+  total                  18447 ms

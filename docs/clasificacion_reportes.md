@@ -35,12 +35,26 @@ contradictoria → registrar y escalar).
 
 ---
 
+---
+
+## Ajustes tras medir el sistema (Hito 4)
+
+Esta tabla se escribió **antes** de que el agente existiera, leyendo el escenario a mano.
+Al ejecutarlo, tres expectativas no se sostuvieron. Se corrige la tabla, no el sistema:
+
+| Caso | Lo que preveía | Lo que pasó | Por qué |
+|---|---|---|---|
+| **B-18** como caso de memoria | 1.º PROGRAMAR → 2.º INMOVILIZAR | inmoviliza desde el primer reporte | tiene una orden de **frenos** abierta, y el catálogo la marca `inmoviliza_siempre`: la regla dura se activa antes que cualquier otra cosa. El caso de memoria pasó a **B-11**, que no tiene órdenes críticas y cuya única regla activa es el servicio vencido |
+| **B-21** no debía inmovilizar | observación por patrón de flota | el sistema inmoviliza | la presión está **0.47 bar** por debajo del mínimo, no al borde: medida en unidades físicas es una desviación GRAVE. La observación sobre el umbral del Scania sigue siendo válida como análisis de flota, pero no es razón para dejar salir *esta* unidad hoy |
+| **B-02** evidencia leve | PROGRAMAR | inmovilizaba | el agente con instrucciones v1 escalaba casi todo. Se corrigió con las instrucciones v2 y dándole la magnitud de cada desviación |
+
 ## Lo que esta tabla fija para los siguientes hitos
 
 - **Caso base (video, Hito 4–5):** `B-14`.
 - **Contradicción obligatoria (Hito 4):** `B-23`.
-- **Regla no negociable por el LLM (Hito 3–4):** `B-09`, frenos.
-- **Memoria que cambia la decisión (Hito 4):** `B-18`, dos interacciones.
+- **Regla no negociable por el LLM (Hito 3–4):** `B-09` y `B-18`, frenos.
+- **Memoria que cambia la decisión (Hito 4):** `B-11`, dos interacciones el mismo día.
+- **Unidad sana que debe liberarse:** `B-07`, con sus cuatro fuentes.
 - **Pruebas adversariales (Hito 6):** `B-02` (audio ininteligible y sin imagen), `B-21`
   (alerta de telemetría que no debe inmovilizar), `B-07` (sano: no actuar),
   unidad inexistente, e imagen de otro componente.

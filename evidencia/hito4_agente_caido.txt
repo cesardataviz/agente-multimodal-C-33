@@ -1,0 +1,30 @@
+=== EL AGENTE NO RESPONDE: el sistema degrada, no se apaga ===
+(se fuerza un modelo inexistente con MODELO_AGENTE)
+
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  EL AGENTE NO RESPONDIO [FALLO_AGENTE] NotFoundError: Error code: 404 - The model `modelo-que-no-existe` does not exist or you do not have access to it.
+  Las reglas deterministas deciden igual: el sistema degrada, no se apaga.
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad CRITICA | confianza 0.2 | tipo de falla FRENOS
+      (la politica modifico la propuesta del agente)
+  motivos:
+    - AVISO · el agente no respondio [FALLO_AGENTE]
+    - sin propuesta del agente: se decide solo con reglas
+    - R1 · orden OT-B-09-2 de FRENOS abierta hace 13 dias; el catalogo la marca inmoviliza_siempre: la unidad no sale, lo diga quien lo diga
+    - R2 · telemetria fuera de umbral (2, magnitud maxima CLARA): temperatura 106.3 C > critica 105.0 C (se pasa por 1.3 C: MARGINAL); vibracion 6.6 mm/s > maxima 5.5 mm/s (se pasa por 1.1 mm/s: CLARA)
+
+  run_id h4-caido | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+
+LATENCIAS POR ETAPA
+  STT                        0 ms
+  tool unidad                0 ms
+  tool telemetria            0 ms
+  AGENTE                     0 ms
+  tokens 0 entrada / 0 salida | costo estimado 0.0 USD
+  total                      0 ms
+
+PENDIENTE DE APROBACION: la accion propuesta inmoviliza una unidad con ruta
+asignada. La tool `registrar_orden_trabajo` se niega a escribir sin la
+aprobacion del jefe de taller. Ese flujo (aprobar, rechazar, timeout seguro) es
+el Hito 5; hoy la ejecucion termina aqui sin tocar la base.

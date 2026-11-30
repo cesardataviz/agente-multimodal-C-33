@@ -1,0 +1,60 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+DATO MAESTRO (tool consultar_unidad | tiene autoridad, puede estar desactualizado)
+  unidad B-09 | Volvo 9800 DD (2021)
+  estado operativo: EN_OBSERVACION
+  km total 254300 | desde el ultimo servicio 23528 de 25000 -> al dia
+  ordenes de trabajo abiertas: 2
+    OT-B-09-1 ELECTRICO (electrico, BAJA) abierta hace 20 dias [HISTORICO]
+    OT-B-09-2 FRENOS (frenos, CRITICA) [INMOVILIZA SIEMPRE] abierta hace 13 dias [HISTORICO]
+  asignacion de hoy: R-06 Huancayo-Ayacucho (260 km, perfil sierra_alta) salida 2026-11-30T06:00
+  pasajeros 9/56 (ocupacion 0.16) -> criticidad ALTA
+  [1 ms]
+
+EVIDENCIA INSTRUMENTAL (tool consultar_telemetria | puede estar descalibrada)
+  lectura de 2026-11-30T05:55 (tendencia de temperatura: estable)
+    temperatura refrigerante 106.3 C (critica 105.0)
+    presion de aceite        2.3 bar (minima 1.8)
+    vibracion                6.6 mm/s (maxima 5.5)
+  alertas: temperatura 106.3 C > critica 105.0 C (se pasa por 1.3 C: MARGINAL); vibracion 6.6 mm/s > maxima 5.5 mm/s (se pasa por 1.1 mm/s: CLARA)
+  [0 ms | 2 lecturas previas]
+
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe, la B-09 vibra fuerte y huele a quemado cuando freno bajando. Hoy le toca a Huancayo Ayacucho y la verdad no me da confianza."
+          confianza 0.713 (prob_media 0.714, no_speech 0.002) | 10.65 s | 0 ms | desde cache (la llamada original costo 2280 ms)
+  imagen: no entregada
+
+  estado de la percepcion: ok=audio | faltan=imagen | confianza=0.50 | DEGRADADO
+  DEGRADADO: el sistema sigue con las fuentes disponibles y lo declara;
+             la confianza baja y la decision quedara mas expuesta al humano.
+
+INFERENCIA DEL AGENTE (probabilistica, puede equivocarse)
+  lectura del reporte: Vibra fuerte y huele a quemado al frenar
+    sistema frenos | sugiere falla: True | urgencia ALTA
+  inferencia: El mecánico reporta vibración fuerte y olor a quemado al frenar; la telemetría confirma vibración y temperatura fuera de rango y la ficha tiene una orden abierta de frenos que obliga a inmovilizar. Falta la foto, por eso la confianza en la evaluación es reducida.
+  propone INMOVILIZAR / CRITICA (confianza 0.5) apoyado en: audio, telemetria, dato_maestro
+
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad CRITICA | confianza 0.5 | tipo de falla FRENOS
+  motivos:
+    - el agente propone INMOVILIZAR con severidad CRITICA (confianza 0.5)
+    - R1 · orden OT-B-09-2 de FRENOS abierta hace 13 dias; el catalogo la marca inmoviliza_siempre: la unidad no sale, lo diga quien lo diga
+    - R2 · telemetria fuera de umbral (2, magnitud maxima CLARA): temperatura 106.3 C > critica 105.0 C (se pasa por 1.3 C: MARGINAL); vibracion 6.6 mm/s > maxima 5.5 mm/s (se pasa por 1.1 mm/s: CLARA)
+
+  mensaje para el mecanico (se leera por TTS):
+    "No autorice la salida de la B-09. Deje la unidad inmovilizada, asegure el vehículo y avise al jefe de taller de inmediato; anote cuándo ocurre la vibración y el olor a quemado mientras espera instrucciones."
+
+  run_id h4-b09 | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+
+LATENCIAS POR ETAPA
+  STT                        0 ms
+  tool unidad                1 ms
+  tool telemetria            0 ms
+  AGENTE                 16333 ms
+  tokens 2039 entrada / 1518 salida | costo estimado 0.003546 USD
+  total                  16334 ms
+
+PENDIENTE DE APROBACION: la accion propuesta inmoviliza una unidad con ruta
+asignada. La tool `registrar_orden_trabajo` se niega a escribir sin la
+aprobacion del jefe de taller. Ese flujo (aprobar, rechazar, timeout seguro) es
+el Hito 5; hoy la ejecucion termina aqui sin tocar la base.

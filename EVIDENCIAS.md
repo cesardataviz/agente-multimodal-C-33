@@ -104,3 +104,43 @@ se regeneran con el comando indicado.
 ### Evidencia 16 · El orquestador leyendo por tool
 - **Comando:** `uv run python main.py --unidad B-09`
 - **Qué prueba:** el dato maestro ya no sale del escenario en memoria sino de `consultar_unidad`. En B-09 se ve la tensión que el agente tendrá que resolver en el Hito 4: estado `EN_OBSERVACION` por una orden de frenos abierta hace 13 días, dos alertas de telemetría, y aun así una ruta de sierra alta asignada para hoy.
+
+---
+
+## Hito 4 · Agente, memoria y contradicción
+
+### Evidencia 17 · Caso base: las cuatro fuentes en una sola decisión
+- **Archivo:** [evidencia/hito4_caso_base_B14.txt](evidencia/hito4_caso_base_B14.txt)
+- **Comando:** `uv run python main.py --unidad B-14 --audio data/media/b14_temperatura.mp3 --imagen data/media/b14_fuga_refrigerante.png --run-id h4-b14`
+- **Qué prueba:** el agente combina audio, imagen, telemetría y dato maestro y propone `INMOVILIZAR` con confianza 0.86; la política confirma con dos motivos (R2 desviación GRAVE de 6.1 °C, R3 dos fuentes independientes que coinciden). Se ve la lectura normalizada del audio, el mensaje para el mecánico, los tokens y el costo estimado.
+
+### Evidencia 18 · Contradicción obligatoria: el sistema NO decide
+- **Archivo:** [evidencia/hito4_contradiccion_B23.txt](evidencia/hito4_contradiccion_B23.txt)
+- **Comando:** `uv run python main.py --unidad B-23 --audio data/media/b23_lista.mp3 --imagen data/media/b23_motor_limpio.png --run-id h4-b23`
+- **Qué prueba:** el mecánico dice que la unidad está lista, la foto no ve nada y la telemetría está en rango, pero hay una orden de sobrecalentamiento abierta el día anterior. El sistema responde `NO_DECIDIR`, registra la discrepancia `PERCEPCION_VS_DATO_MAESTRO` con su política de autoridad —una foto limpia no cierra una orden— y baja la confianza de 0.64 a 0.384.
+
+### Evidencia 19 · Regla que el modelo no puede negociar
+- **Archivo:** [evidencia/hito4_regla_dura_B09.txt](evidencia/hito4_regla_dura_B09.txt)
+- **Qué prueba:** B-09 tiene una orden de FRENOS abierta hace 13 días y el catálogo la marca `inmoviliza_siempre`. R1 fuerza `INMOVILIZAR` con severidad CRITICA; el motivo cita la orden concreta, no "el sistema lo dice".
+
+### Evidencia 20 · Unidad sana: el sistema sabe no actuar
+- **Archivo:** [evidencia/hito4_unidad_sana_B07.txt](evidencia/hito4_unidad_sana_B07.txt)
+- **Qué prueba:** con las cuatro fuentes en orden, la decisión es `LIBERAR` con confianza 0.80 y ninguna regla activada. Es la prueba de que el sistema no escala por defecto.
+
+### Evidencia 21 · La memoria cambia la decisión
+- **Archivo:** [evidencia/hito4_memoria_B11.txt](evidencia/hito4_memoria_B11.txt)
+- **Qué prueba:** B-11 a las 06:12 → `PROGRAMAR/MEDIA`. El mismo mecánico vuelve a reportarla a las 14:40 → `INMOVILIZAR/ALTA`, con el motivo R5 citando el reporte anterior. **Control:** el mismo audio de las 14:40 con `--sin-memoria` vuelve a dar `PROGRAMAR/MEDIA`. La diferencia es la memoria, no el modelo.
+
+### Evidencia 22 · Instrucciones del agente: v1 contra v2
+- **Archivo:** [evidencia/hito4_agente_v1_vs_v2.txt](evidencia/hito4_agente_v1_vs_v2.txt)
+- **Qué prueba:** con la v1 el agente proponía `INMOVILIZAR` en 5 de 7 casos. Dos cambios lo corrigieron: la escala de proporción en las instrucciones y darle la **magnitud** de cada desviación (MARGINAL / CLARA / GRAVE) en vez de solo la existencia de la alerta. Es la **falla real nº 4**.
+
+### Evidencia 23 · El agente no responde y el sistema sigue decidiendo
+- **Archivo:** [evidencia/hito4_agente_caido.txt](evidencia/hito4_agente_caido.txt)
+- **Comando:** `MODELO_AGENTE=modelo-que-no-existe uv run python main.py --unidad B-09 ...`
+- **Qué prueba:** ante un 404 del proveedor, el informe registra `FALLO_AGENTE` y las reglas deterministas deciden igual (`INMOVILIZAR` por R1), con la confianza caída a 0.2. Un agente caído degrada el sistema, no lo apaga.
+
+### Evidencia 24 · Pruebas de la política y la memoria
+- **Archivo:** [evidencia/hito4_tests.txt](evidencia/hito4_tests.txt)
+- **Comando:** `uv run pytest tests/ -v`
+- **Qué prueba:** 41 pruebas en verde, sin llamar a ningún proveedor. Cubren cada regla, los cuatro detectores de contradicción, que una propuesta dura del modelo no resuelva una contradicción, que una discrepancia no ablande una regla dura, y la ventana de la memoria.
