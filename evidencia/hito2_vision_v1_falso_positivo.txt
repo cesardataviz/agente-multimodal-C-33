@@ -1,0 +1,25 @@
+[C-33 | semilla 9535 | 2026-11-30]
+PROMPT DE VISION v1 (vision-v1) - lecturas guardadas en cache
+
+NOTA DE LECTURA: las dos primeras entradas apuntan al mismo nombre de archivo porque se
+capturaron antes de renombrar la foto. La de calidad 0.484 es el motor usado (hoy
+b23_motor_usado.png) y la de calidad 0.613 es el motor recien lavado (b23_motor_limpio.png).
+Las dos fueron clasificadas como FUGA_ACEITE por el prompt v1, y ninguna de las dos tiene
+una fuga. La correccion esta en hito2_vision_v2_corregido.txt.
+
+
+archivo: data/media/b23_motor_limpio.png
+  tipo_evidencia=FUGA_ACEITE  confianza=0.65  calidad=0.484  legible=True
+  componente: compartimento motor (zona inferior izquierda y central)
+  descripcion: Se observa una gota/mancha oscura y brillante en el borde inferior izquierdo del compartimento, sobre la pieza blanca del borde. Hay residuos/manchado oscuro alrededor de la zona central baja del motor y cerca de las poleas y tuberías. Intercooler/radiador visible con las láminas ligeramente polvorientas; mangueras y conductos presentes sin cortes evidentes en la imagen.
+
+archivo: data/media/b23_motor_limpio.png
+  tipo_evidencia=FUGA_ACEITE  confianza=0.75  calidad=0.613  legible=True
+  componente: Frente del compartimiento del motor (poleas, correas y carter)
+  descripcion: Residuo oscuro y manchado sobre la carcasa frontal del motor alrededor de las poleas y el carter. Mancha oscura pequeña en el piso centrada bajo el motor. Poleas y correas visibles; mangueras y depósitos presentes sin roturas aparentes en la imagen. Superficies metálicas con suciedad y rastros oscuros concentrados en la zona baja y frontal.
+
+archivo: data/media/ambigua_charco.png
+  tipo_evidencia=FUGA_ACEITE  confianza=0.75  calidad=0.718  legible=True
+  componente: rueda y pavimento bajo el paso de rueda (zona lateral inferior del bus)
+  descripcion: charco irregular de líquido sobre el pavimento inmediatamente al lado/parte frontal de la rueda. El líquido tiene tono marrón oscuro/ámbar y superficie brillante; bordes húmedos bien definidos. En la imagen se ve la llanta con tuercas visibles y el neumático; no se observan piezas sueltas ni cortes evidentes en el neumático dentro del encuadre.
+

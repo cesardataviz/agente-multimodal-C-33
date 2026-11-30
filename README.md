@@ -3,9 +3,10 @@
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
 
-> **Estado: Hito 1 de 6 completado.** Hoy existen el escenario generado por la semilla, el
-> dato maestro en SQLite y el esqueleto del orquestador. Percepción (STT/visión), tools,
-> agente, memoria, HITL y observabilidad llegan en los hitos 2 a 5.
+> **Estado: Hitos 1 y 2 de 6 completados.** Hoy el sistema percibe (audio e imagen),
+> consulta la telemetría y el dato maestro, valida sus entradas y mide cada etapa. Tools
+> con efecto persistente, agente, memoria, HITL y observabilidad completa llegan en los
+> hitos 3 a 5.
 
 ## El problema
 
@@ -53,11 +54,21 @@ sube una credencial real al repositorio.
 ## Ejecución
 
 ```bash
-uv run python config_caso.py      # identidad del caso: CASO_ID, SEMILLA, fecha de referencia
-uv run python escenario.py        # muestra el escenario que genera la semilla 9535
-uv run python cargar_datos.py     # reconstruye data/flota.db desde el catálogo CSV + la semilla
-uv run python main.py --unidad B-14
+uv run python config_caso.py       # identidad del caso: CASO_ID, SEMILLA, fecha de referencia
+uv run python escenario.py         # muestra el escenario que genera la semilla 9535
+uv run python cargar_datos.py      # reconstruye data/flota.db desde el catálogo CSV + la semilla
+uv run python generar_media.py --fixtures   # material de prueba sin API (gratis)
+
+# caso base: las cuatro fuentes sobre la unidad B-14
+uv run python main.py --unidad B-14 \
+    --audio data/media/b14_temperatura.mp3 \
+    --imagen data/media/b14_fuga_refrigerante.png
 ```
+
+El material de percepción es sintético y se regenera con `generar_media.py`: `--audios`
+(notas de voz con TTS), `--imagenes` (fotos del componente), `--fixtures` (archivos
+inválidos y ruido, sin API). La percepción tiene caché por contenido, así que repetir un
+caso no vuelve a pagar: el caso base pasa de ~18 s a ~3 ms.
 
 `cargar_datos.py` **borra y reconstruye** las tablas. Se ejecuta a propósito, no al arrancar
 el agente: desde el Hito 3 la base guarda las órdenes de trabajo que crea el agente, y
@@ -92,16 +103,25 @@ deterministas y viven en Python, nunca en el prompt.
 ## Estructura
 
 ```
-config_caso.py    identidad del caso (CASO_ID, SEMILLA, fecha de referencia, rutas, modelos)
-escenario.py      LA SEMILLA ACTÚA AQUÍ: 4 elementos + reglas de negocio deterministas
-cargar_datos.py   catálogo CSV + escenario -> data/flota.db (dato maestro)
-main.py           orquestador CLI (esqueleto del Hito 1)
-smoke_test.py     prueba mínima sin API; blinda los valores de la semilla
-data/catalogo/    modelos, unidades, rutas y tipos de falla (CSV, estable)
-data/media/       audios e imágenes de prueba (Hito 2)
-docs/             escenario fijado, clasificación de reportes, diagrama e informe
-evidencia/        salidas reales de cada hito
-trazas/           ejecuciones.jsonl (Hito 5)
+config_caso.py         identidad del caso (CASO_ID, SEMILLA, fecha de referencia, rutas, modelos)
+escenario.py           LA SEMILLA ACTÚA AQUÍ: 4 elementos + reglas de negocio deterministas
+cargar_datos.py        catálogo CSV + escenario -> data/flota.db (dato maestro)
+main.py                orquestador CLI
+generar_media.py       material de prueba sintético (voz, fotos, archivos inválidos)
+smoke_test.py          prueba mínima sin API; blinda los valores de la semilla
+percepcion/
+  esquemas.py          contratos tipados: toda percepción lleva confianza y error
+  validaciones.py      formato, tamaño y contenido, antes de gastar una llamada
+  stt.py               audio -> texto, con confianza derivada del propio modelo
+  vision.py            imagen -> hallazgo, con prompt versionado (vision-v2)
+  tts.py               respuesta hablada para el patio
+  cache.py             caché por hash de contenido + modelo + versión del prompt
+  cliente.py           único punto de creación del cliente y medición de etapas
+data/catalogo/         modelos, unidades, rutas y tipos de falla (CSV, estable)
+data/media/            audios e imágenes de prueba (sintéticos)
+docs/                  escenario fijado, clasificación de reportes, diagrama e informe
+evidencia/             salidas reales de cada hito
+trazas/                ejecuciones.jsonl (Hito 5)
 HITOS.md · EVIDENCIAS.md · DECISIONES.md · USO_IA.md
 ```
 

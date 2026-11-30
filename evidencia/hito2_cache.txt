@@ -1,0 +1,24 @@
+=== CACHE: segunda ejecucion del mismo caso base ===
+(la primera esta en hito2_caso_base_B14.txt: STT 3507 ms, VISION 14961 ms)
+
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe, soy Quispe del patio. La B-14 marcó temperatura alta en la subida y voto vapor por el radiador. Le tomé foto a la mancha que dejó en el piso. Se ve clarito, como verdoso. Está programada para ICA a las 6. ¿Qué hago? ¿La mando o la paro?"
+          confianza 0.769 (prob_media 0.774, no_speech 0.007) | 18.26 s | 0 ms | desde cache (la llamada original costo 3507 ms)
+  imagen: FUGA_REFRIGERANTE en zona inferior trasera del vehículo (sobre eje/depósito lateral)
+          En el pavimento bajo la parte trasera del vehículo hay una acumulación de líquido de color verde brillante. La mancha tiene bordes irregulares y superficie reflectante indicativa de líquido fresco; está situada directamente debajo del área del chasis/depósito visible en la imagen.
+          - Color verde intenso y uniforme del líquido (no marrón ni transparente).
+          - Superficie brillante/reflectante, aspecto de líquido húmedo y reciente.
+          - Acumulación en forma de charco con bordes irregulares sobre el pavimento, localizada debajo del vehículo.
+          - No se observa aceite oscuro ni suciedad seca en la mancha; el contraste con el pavimento seco es evidente.
+          descarto: Consideré que podría tratarse de aceite (descartado porque el color es verde, no oscuro ni negro) o agua/condensado (descartado por el color verde y la extensión del charco); también se consideró un derrame externo de algún producto (no puede descartarse totalmente) y una anomalía de color en la foto (descartada por la uniformidad y el brillo del líquido). No se pudo identificar visualmente un punto exacto de goteo en la estructura del vehículo en esta imagen.
+          confianza del modelo 0.85 | calidad 0.64 (factor 1.0) -> confianza ajustada 0.85 | 3 ms | desde cache (la llamada original costo 14961 ms)
+
+  estado de la percepcion: ok=audio,imagen | confianza=0.81
+
+LATENCIAS
+  etapa STT         0 ms
+  etapa VISION      3 ms
+  percepcion        3 ms
+
+Hasta aqui el sistema solo PERCIBE y CONSULTA. Combinar las cuatro fuentes en
+una inferencia con confianza, y proponer una accion, es el Hito 4.

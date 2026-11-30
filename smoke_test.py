@@ -14,6 +14,7 @@ Sirve para dos cosas:
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 import sys
 
 from config_caso import BD, CASO_ID, SEMILLA, encabezado_ejecucion
@@ -82,6 +83,28 @@ def main() -> int:
             )
         finally:
             conexion.close()
+
+    print("\n4. Validaciones de percepcion (sin llamar al proveedor)")
+    from percepcion.validaciones import ErrorValidacion, validar_audio, validar_imagen
+
+    esperados = [
+        ("audio", "data/media/invalido_texto.wav", "NO_SE_PUEDE_ABRIR"),
+        ("audio", "data/media/no_existe.mp3", "NO_EXISTE"),
+        ("imagen", "data/media/invalido_texto.jpg", "NO_SE_PUEDE_ABRIR"),
+        ("imagen", "data/media/invalido_chica.png", "RESOLUCION_INSUFICIENTE"),
+        ("imagen", "data/media/invalido_vacio.jpg", "ARCHIVO_VACIO"),
+        ("imagen", "data/media/invalido_formato.bmp", "EXTENSION_NO_SOPORTADA"),
+    ]
+    for tipo, ruta, codigo_esperado in esperados:
+        if codigo_esperado != "NO_EXISTE" and not Path(ruta).exists():
+            print(f"  [--- ] falta el fixture {ruta}: uv run python generar_media.py --fixtures")
+            continue
+        validar = validar_audio if tipo == "audio" else validar_imagen
+        try:
+            validar(ruta)
+            comprobar(f"{tipo} {Path(ruta).name}", "SIN_ERROR", codigo_esperado)
+        except ErrorValidacion as error:
+            comprobar(f"{tipo} {Path(ruta).name}", error.codigo, codigo_esperado)
 
     print()
     if fallos:

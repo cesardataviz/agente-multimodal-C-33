@@ -1,12 +1,19 @@
 """main.py — orquestador del agente multimodal C-33.
 
-Estado: ESQUELETO del Hito 1. Hoy solo muestra el estado de una unidad combinando las
-dos fuentes que ya existen (telemetria y dato maestro). Las fuentes de percepcion
-(--audio y --imagen) se aceptan en la linea de comandos pero todavia no se procesan:
-eso llega en el Hito 2, y el agente que las fusiona en el Hito 4.
+Estado: Hito 2. Ya procesa las CUATRO fuentes por separado y mide cada etapa:
+
+    percepcion  audio   -> STT        (puede estar equivocada)
+    percepcion  imagen  -> vision     (puede estar equivocada)
+    instrumental telemetria           (puede estar descalibrada)
+    dato maestro ficha en SQLite      (tiene autoridad)
+
+Lo que todavia NO hace: combinarlas en una inferencia y proponer una accion. Esa es la
+diferencia entre mostrar fuentes y razonar sobre ellas, y llega en el Hito 4 con el
+agente; la aprobacion humana, en el Hito 5.
 
     uv run python main.py --unidad B-14
-    uv run python main.py --unidad B-14 --audio data/media/b14.m4a --imagen data/media/b14.jpg
+    uv run python main.py --unidad B-14 --audio data/media/b14_temperatura.mp3 \\
+        --imagen data/media/b14_fuga_refrigerante.png
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ from escenario import (
     criticidad,
     estado_operativo_inicial,
 )
+from percepcion import percibir
 
 
 def analizar_parametros() -> argparse.Namespace:
@@ -27,8 +35,13 @@ def analizar_parametros() -> argparse.Namespace:
     parser.add_argument("--caso-id", default=CASO_ID)
     parser.add_argument("--semilla", type=int, default=SEMILLA)
     parser.add_argument("--unidad", required=True, help="por ejemplo B-14")
-    parser.add_argument("--audio", help="nota de voz del mecanico (Hito 2)")
-    parser.add_argument("--imagen", help="foto del componente (Hito 2)")
+    parser.add_argument("--audio", help="nota de voz del mecanico")
+    parser.add_argument("--imagen", help="foto del componente")
+    parser.add_argument(
+        "--sin-cache",
+        action="store_true",
+        help="fuerza llamar al proveedor aunque haya resultado guardado",
+    )
     return parser.parse_args()
 
 
@@ -82,10 +95,63 @@ def main() -> int:
         f"(ocupacion {asignacion.ocupacion}) -> criticidad {criticidad(asignacion, ruta)}"
     )
 
-    print("\nPERCEPCION (pendiente, Hito 2)")
-    print(f"  audio : {args.audio or 'no entregado'}")
-    print(f"  imagen: {args.imagen or 'no entregada'}")
-    print("\nSin percepcion ni agente todavia: este esqueleto no propone ninguna accion.")
+    print("\nPERCEPCION (evidencia, puede estar equivocada)")
+    percepcion = percibir(
+        audio=args.audio, imagen=args.imagen, usar_cache=not args.sin_cache
+    )
+
+    if percepcion.audio is None:
+        print("  audio : no entregado")
+    elif percepcion.audio.ok:
+        audio = percepcion.audio
+        print(f"  audio : \"{audio.texto}\"")
+        print(
+            f"          confianza {audio.confianza} "
+            f"(prob_media {audio.senales.prob_media}, no_speech {audio.senales.no_speech_max}) "
+            f"| {audio.duracion_s} s | {audio.latencia_ms} ms"
+            f"{f' | desde cache (la llamada original costo {audio.latencia_original_ms} ms)' if audio.desde_cache else ''}"
+        )
+    else:
+        print(f"  audio : NO USABLE [{percepcion.audio.codigo_error}] {percepcion.audio.error}")
+
+    if percepcion.imagen is None:
+        print("  imagen: no entregada")
+    elif percepcion.imagen.ok:
+        imagen = percepcion.imagen
+        print(f"  imagen: {imagen.tipo_evidencia} en {imagen.componente}")
+        print(f"          {imagen.descripcion}")
+        for hecho in imagen.evidencia_observada:
+            print(f"          - {hecho}")
+        if imagen.alternativas_descartadas:
+            print(f"          descarto: {imagen.alternativas_descartadas}")
+        print(
+            f"          confianza del modelo {imagen.confianza} | calidad "
+            f"{imagen.calidad_imagen} (factor {imagen.factor_calidad}) "
+            f"-> confianza ajustada {imagen.confianza_ajustada} "
+            f"| {imagen.latencia_ms} ms"
+            f"{f' | desde cache (la llamada original costo {imagen.latencia_original_ms} ms)' if imagen.desde_cache else ''}"
+        )
+    else:
+        print(f"  imagen: NO USABLE [{percepcion.imagen.codigo_error}] {percepcion.imagen.error}")
+
+    print(f"\n  estado de la percepcion: {percepcion.resumen()}")
+    if percepcion.degradado:
+        print(
+            "  DEGRADADO: el sistema sigue con las fuentes disponibles y lo declara;\n"
+            "             la confianza baja y la decision quedara mas expuesta al humano."
+        )
+
+    print("\nLATENCIAS")
+    if percepcion.audio:
+        print(f"  etapa STT    {percepcion.audio.latencia_ms:>6} ms")
+    if percepcion.imagen:
+        print(f"  etapa VISION {percepcion.imagen.latencia_ms:>6} ms")
+    print(f"  percepcion   {percepcion.latencia_total_ms:>6} ms")
+
+    print(
+        "\nHasta aqui el sistema solo PERCIBE y CONSULTA. Combinar las cuatro fuentes en\n"
+        "una inferencia con confianza, y proponer una accion, es el Hito 4."
+    )
     return 0
 
 

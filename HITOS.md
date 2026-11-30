@@ -6,8 +6,8 @@ El plan completo está en `../PLAN_C-33.md`.
 | Hito | Qué cubre | Estado |
 |---|---|---|
 | 1 | Escenario, semilla y datos | ✅ completado |
-| 2 | Percepción: audio (STT) e imagen (visión) | ⬜ siguiente |
-| 3 | Datos y tools (consulta + acción persistente) | ⬜ |
+| 2 | Percepción: audio (STT) e imagen (visión) | ✅ completado |
+| 3 | Datos y tools (consulta + acción persistente) | ⬜ siguiente |
 | 4 | Agente multimodal, memoria y contradicción | ⬜ |
 | 5 | Human in the Loop y observabilidad | ⬜ |
 | 6 | Robustez, informe y video | ⬜ |
@@ -95,4 +95,103 @@ después de ver el comportamiento real, no al diseñar.
    ⬅ *pendiente*
 5. **La regla de criticidad da ALTA a un bus casi vacío en ruta de sierra y MEDIA a uno casi
    lleno en la costa (B-14, 38/48 pasajeros). ¿Es eso lo que quiero? ¿Cambiarías la regla?**
+   ⬅ *pendiente*
+
+---
+
+## Hito 2 · Percepción: audio e imagen — ✅ completado (2026-11-29)
+
+**Qué se construyó**
+
+- `percepcion/esquemas.py`: contratos tipados (pydantic). Toda salida de percepción lleva
+  `ok`, `confianza`, `latencia_ms` y `codigo_error`. El agente recibirá objetos, no cadenas
+  de texto, porque necesita saber cuánto vale cada fuente antes de combinarlas.
+- `percepcion/validaciones.py`: validación de **formato** (extensión y archivo que de verdad
+  se puede abrir), **tamaño** (límite del proveedor, resolución mínima, duración) y
+  **contenido** (nitidez y contraste calculados sobre los píxeles). Ocho códigos de error
+  estables. Todo se rechaza *antes* de gastar una llamada.
+- `percepcion/stt.py`: transcripción con `whisper-1` en `verbose_json`, con confianza
+  derivada de `avg_logprob` y `no_speech_prob` por segmento.
+- `percepcion/vision.py`: lectura de la foto con salida estructurada, prompt **versionado**
+  (`vision-v2`) y confianza ajustada por la calidad medida de la imagen.
+- `percepcion/cache.py`: caché por hash del contenido + modelo + versión del prompt.
+  La segunda ejecución del caso base pasó de **18 468 ms a 3 ms**.
+- `percepcion/tts.py`: respuesta hablada (el mecánico está en el patio, con guantes).
+- `percepcion/__init__.py` · `percibir()`: arma el paquete y aplica la **degradación
+  controlada**; si falta una fuente, el sistema sigue, lo declara y baja la confianza.
+- `generar_media.py`: material de prueba sintético y reproducible — 6 notas de voz (TTS),
+  3 fotos (modelo de imagen), 6 archivos inválidos y un audio de ruido de taller generado
+  con la semilla.
+- `main.py` ahora procesa las cuatro fuentes y muestra la latencia de cada etapa.
+- `smoke_test.py` creció a 18 comprobaciones, incluidas las seis validaciones sin API.
+
+**Qué falló** (tres fallas reales, con evidencia)
+
+1. **La visión reportó una fuga de aceite en un motor limpio y seco.**
+   *Hipótesis:* la foto generada no era realmente limpia (el compartimento se ve oscuro).
+   *Diagnóstico:* regeneré la foto con un motor recién lavado y el modelo volvió a decir
+   `FUGA_ACEITE` (0.75). Probé también el charco incoloro: otra vez `FUGA_ACEITE`, 0.75.
+   Tres imágenes, dos sin fuga, la misma categoría y casi la misma confianza.
+   *Causa raíz (distinta de la hipótesis):* el prompt inducía el hallazgo — pedía buscar
+   fallas y enumeraba tipos de fuga, y `SIN_HALLAZGO` era una opción más en una lista
+   dominada por fallas. *Solución:* prompt `vision-v2`, que obliga a describir la escena
+   antes de clasificar, exige citar evidencia concreta (color, brillo, extensión, punto de
+   goteo) y agrega `FLUIDO_NO_IDENTIFICADO`. Resultado: motor limpio → `SIN_HALLAZGO`,
+   charco incoloro → `FLUIDO_NO_IDENTIFICADO`, fuga real → sigue detectada con 0.86.
+
+2. **Whisper inventó texto a partir del ruido del taller.**
+   Con un audio de ruido sin voz devolvió *"Subtítulos realizados por la comunidad de
+   Amara.org"*, una frase frecuente en sus datos de entrenamiento.
+   *Hipótesis:* si no hay voz, el texto vendría vacío — y mi filtro comprobaba justamente
+   eso. *Causa raíz:* el modelo alucina texto plausible; el texto vacío no es la señal.
+   *Solución:* usar `no_speech_prob`, que en ese audio llegó a **0.808** mientras que en
+   las notas de voz reales queda por debajo de 0.01. Hoy el resultado se marca
+   `SIN_HABLA_DETECTADA` y el texto se conserva solo para la traza.
+
+3. **La caché mentía en la observabilidad.** Al recuperar un resultado guardado, el sistema
+   informaba la latencia de la llamada original (14 961 ms) junto a la etiqueta "desde
+   caché". *Solución:* `latencia_ms` pasó a ser el costo real de leer la caché (3 ms) y la
+   original se guarda aparte en `latencia_original_ms`.
+
+**Qué aprendí**
+
+- La confianza que un modelo declara sobre sí mismo **no es una medida**: dio 0.65–0.75
+  tanto cuando acertaba como cuando inventaba. Lo que sí sirve son las señales del propio
+  proceso (`no_speech_prob`, `avg_logprob`) y una verificación calculada aparte (la calidad
+  de la imagen en Python).
+- Sin un **caso negativo** en el set de pruebas, el sesgo no se ve. Si solo hubiera probado
+  la foto con la fuga real, el sistema habría parecido perfecto y habría llegado al video
+  con un falso positivo sistemático.
+- Un prompt es código y necesita versión: cambiar `vision-v1` por `vision-v2` cambia el
+  resultado, así que la versión entra en la clave de la caché.
+- Validar antes de llamar no es solo ahorro: convierte un fallo opaco del proveedor en un
+  mensaje accionable (`RESOLUCION_INSUFICIENTE`, `CALIDAD_INSUFICIENTE`).
+
+**Qué decisión cambió**
+
+D9 (prompt v2 tras medir el falso positivo) y D10 (umbral de `no_speech`), ambas
+provocadas por evidencia, no por diseño previo. D8 recalibró la fórmula de calidad después
+de ver que le daba 0.443 a una foto completamente desenfocada.
+
+**Evidencia**
+
+`EVIDENCIAS.md` · evidencias 6 a 12.
+
+### Preguntas de razonamiento del Hito 2
+
+> Responder con mis palabras antes de pasar al Hito 3.
+
+1. **¿Por qué transcribo el audio antes de llamar al agente, en vez de pasarle el audio
+   directo? ¿Qué gano y qué pierdo?**
+   ⬅ *pendiente*
+2. **La confianza de la transcripción sale de `avg_logprob` y `no_speech_prob`. ¿Qué mide
+   realmente ese número y qué NO mide?**
+   ⬅ *pendiente*
+3. **Si la foto dice `SIN_HALLAZGO` y la telemetría marca sobrecalentamiento, ¿cuál de las
+   dos tiene razón? ¿Qué debería hacer el sistema?**
+   ⬅ *pendiente*
+4. **¿Por qué la versión del prompt entra en la clave de la caché?**
+   ⬅ *pendiente*
+5. **El sistema sigue funcionando con una sola fuente, pero con menos confianza. ¿Dónde
+   pondría el límite para decir "con esto no decido"?**
    ⬅ *pendiente*

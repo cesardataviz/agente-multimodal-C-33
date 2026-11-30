@@ -1,0 +1,25 @@
+=== DEGRADACION CONTROLADA: el sistema sigue con las fuentes que tiene ===
+
+--- A. Solo audio (el mecanico no mando foto) ---
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe, soy Quispe del patio. La B-14 marcó temperatura alta en la subida y voto vapor por el radiador. Le tomé foto a la mancha que dejó en el piso. Se ve clarito, como verdoso. Está programada para ICA a las 6. ¿Qué hago? ¿La mando o la paro?"
+          confianza 0.769 (prob_media 0.774, no_speech 0.007) | 18.26 s | 1 ms | desde cache (la llamada original costo 3507 ms)
+  imagen: no entregada
+
+  estado de la percepcion: ok=audio | faltan=imagen | confianza=0.54 | DEGRADADO
+  DEGRADADO: el sistema sigue con las fuentes disponibles y lo declara;
+             la confianza baja y la decision quedara mas expuesta al humano.
+
+LATENCIAS
+--- B. Solo imagen (nota de voz perdida) ---
+  estado de la percepcion: ok=imagen | faltan=audio | confianza=0.59 | DEGRADADO
+  DEGRADADO: el sistema sigue con las fuentes disponibles y lo declara;
+             la confianza baja y la decision quedara mas expuesta al humano.
+
+LATENCIAS
+--- C. Ninguna fuente de percepcion ---
+  estado de la percepcion: ok=- | faltan=audio,imagen | confianza=0.00 | DEGRADADO
+  DEGRADADO: el sistema sigue con las fuentes disponibles y lo declara;
+             la confianza baja y la decision quedara mas expuesta al humano.
+
+LATENCIAS

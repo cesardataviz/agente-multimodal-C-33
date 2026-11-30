@@ -1,0 +1,32 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+=== A. Ruido de taller sin voz: whisper ALUCINA texto (reporte 10, B-02) ===
+  texto devuelto por el modelo: 'Subtítulos realizados por la comunidad de Amara.org'
+  senales: prob_media=0.772 no_speech_max=0.808
+  confianza calculada: 0.148
+  -> ok=False  codigo=SIN_HABLA_DETECTADA
+     no_speech 0.808 >= 0.6: el audio no tiene habla reconocible y el texto devuelto es probablemente una alucinacion
+
+=== B. Entradas invalidas: se rechazan ANTES de llamar al proveedor ===
+  audio  data/media/invalido_texto.wav      -> [NO_SE_PUEDE_ABRIR] el archivo dice ser .wav pero no lo es: file does not start wi
+  imagen data/media/invalido_texto.jpg      -> [NO_SE_PUEDE_ABRIR] no es una imagen valida o esta corrupta: cannot identify image
+         ok=- | error=audio:NO_SE_PUEDE_ABRIR,imagen:NO_SE_PUEDE_ABRIR | confianza=0.00 | DEGRADADO
+         latencia de percepcion: 0 ms (no se gasto ninguna llamada)
+
+  audio  data/media/no_existe.mp3           -> [NO_EXISTE] el archivo no existe: data\media\no_existe.mp3
+  imagen data/media/invalido_chica.png      -> [RESOLUCION_INSUFICIENTE] 64x48 px: el lado menor debe tener al menos 200 px
+         ok=- | error=audio:NO_EXISTE,imagen:RESOLUCION_INSUFICIENTE | confianza=0.00 | DEGRADADO
+         latencia de percepcion: 0 ms (no se gasto ninguna llamada)
+
+  imagen data/media/invalido_vacio.jpg      -> [ARCHIVO_VACIO] el archivo esta vacio: data\media\invalido_vacio.jpg
+         ok=- | faltan=audio | error=imagen:ARCHIVO_VACIO | confianza=0.00 | DEGRADADO
+         latencia de percepcion: 0 ms (no se gasto ninguna llamada)
+
+  imagen data/media/invalido_formato.bmp    -> [EXTENSION_NO_SOPORTADA] extension .bmp no soportada; validas: .jpeg, .jpg, .png, .webp
+         ok=- | faltan=audio | error=imagen:EXTENSION_NO_SOPORTADA | confianza=0.00 | DEGRADADO
+         latencia de percepcion: 0 ms (no se gasto ninguna llamada)
+
+  imagen data/media/b14_borrosa.png         -> [CALIDAD_INSUFICIENTE] calidad 0.204 por debajo del minimo 0.25
+         ok=- | faltan=audio | error=imagen:CALIDAD_INSUFICIENTE | confianza=0.00 | DEGRADADO
+         latencia de percepcion: 0 ms (no se gasto ninguna llamada)
+

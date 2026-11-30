@@ -1,0 +1,36 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+Unidad B-23 | Volvo 9800 DD (2022)
+  estado operativo (dato maestro): OPERATIVA
+
+EVIDENCIA INSTRUMENTAL (telemetria, puede estar descalibrada)
+  lectura de 2026-11-30T05:55
+    temperatura refrigerante 97.0 C (critica 105.0)
+    presion de aceite        2.63 bar (minima 1.8)
+    vibracion                4.4 mm/s (maxima 5.5)
+  alertas: ninguna
+
+DATO MAESTRO (tiene autoridad, puede estar desactualizado)
+  km total 118400 | desde el ultimo servicio 24968 de 25000 -> al dia
+  ordenes de trabajo abiertas: 1
+    OT-B-23-1 SOBRECALENTAMIENTO (abierta 2026-11-29)
+  asignacion de hoy: R-02 Lima-Arequipa (1010 km, perfil costa_larga) salida 2026-11-30T06:00
+  pasajeros 18/56 (ocupacion 0.32) -> criticidad ALTA
+
+PERCEPCION (evidencia, puede estar equivocada)
+  audio : "Jefe, la B23, ya está lista. El motor enfría bien. Le tomé foto al radiador y al piso. Todo limpio y seco."
+          confianza 0.7 (prob_media 0.701, no_speech 0.001) | 9.36 s | 2425 ms
+  imagen: SIN_HALLAZGO en Compartimiento del motor (vista frontal)
+          Componentes del sistema de transmisión/accesorios del motor visibles (poleas, tensores, correas), mangueras y depósito de líquido. Las superficies presentan suciedad y depósitos secos pero no hay charcos, goteos ni áreas con brillo húmedo claramente distinguibles en la imagen.
+          descarto: Consideré que podría tratarse de una fuga de aceite, pero no se observa brillo aceitoso ni manchas oscuras frescas en las piezas ni charco debajo. Consideré fuga de refrigerante, pero no hay manchas de color (verde/rosa) ni residuo húmedo alrededor de mangueras o del depósito. Consideré condensado/agua, pero no hay gotas ni brillo típico de agua. También se consideró que el oscurecimiento puede deberse a suciedad o grasa vieja seca; por falta de evidencia húmeda o color identificable se descartaron las fugas.
+          confianza del modelo 0.7 | calidad 0.613 (factor 1.0) -> confianza ajustada 0.7 | 12314 ms
+
+  estado de la percepcion: ok=audio,imagen | confianza=0.70
+
+LATENCIAS
+  etapa STT      2425 ms
+  etapa VISION  12314 ms
+  percepcion    14739 ms
+
+Hasta aqui el sistema solo PERCIBE y CONSULTA. Combinar las cuatro fuentes en
+una inferencia con confianza, y proponer una accion, es el Hito 4.

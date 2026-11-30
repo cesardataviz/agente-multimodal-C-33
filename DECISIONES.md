@@ -52,3 +52,43 @@ justificación · riesgo**. Se van agregando a medida que se construye; no se es
 - **Decisión:** (b) para la salida; el código y los `.md` siguen en UTF-8.
 - **Justificación:** depender de la codificación de la consola del evaluador es un riesgo innecesario — el enunciado exige que funcione en otra máquina.
 - **Riesgo:** los mensajes quedan sin tildes. Es un costo aceptable en logs; la documentación sí las lleva.
+
+## D7 · `whisper-1` para transcribir, pudiendo usar modelos más nuevos
+
+- **Problema:** la cuenta tiene modelos de transcripción más recientes (`gpt-4o-transcribe`, `gpt-transcribe`), presumiblemente con menos errores. ¿Cuál uso?
+- **Alternativas:** (a) el modelo más nuevo; (b) `whisper-1`; (c) el nuevo con una confianza inventada por mí.
+- **Decisión:** (b) `whisper-1`.
+- **Justificación:** es el único que devuelve `verbose_json` con `avg_logprob` y `no_speech_prob` **por segmento**. Con eso la confianza es una señal del propio modelo y no un número que yo invente, y además es lo que permitió detectar la alucinación con ruido (D10). Un sistema que no sabe cuándo desconfiar de sí mismo no sirve para decidir si un bus sale a ruta.
+- **Riesgo:** acepto una transcripción algo peor. Se nota: en la nota de voz del caso base transcribe "voto vapor" en vez de "botó vapor". No afecta la decisión porque el agente no depende de una palabra exacta, pero queda documentado como limitación.
+
+## D8 · Calibración de la medida de calidad de imagen
+
+- **Problema:** la primera fórmula (0.7 nitidez + 0.3 contraste) le dio **0.443** a una foto completamente desenfocada, casi lo mismo que a una foto nítida.
+- **Alternativas:** (a) subir el umbral mínimo; (b) cambiar la fórmula; (c) quitar la medida y confiar en que el modelo diga si la foto es legible.
+- **Decisión:** (b), `nitidez * (0.6 + 0.4 * contraste)`, con umbral 0.25.
+- **Justificación:** el problema no era el umbral sino la suma: el contraste entre el bus oscuro y el piso claro compensaba la falta de nitidez y ponía un piso de 0.3 a cualquier imagen. Ahora la nitidez manda y el contraste solo modula. La opción (c) quedó descartada por D9: la autoevaluación del modelo no es fiable.
+- **Riesgo:** sigue siendo una heurística calibrada sobre cuatro imágenes de prueba. Con fotos reales de celular habrá que recalibrarla; los valores medidos están documentados en el código para poder repetir el ejercicio.
+
+## D9 · Prompt de visión versionado, y reescrito tras medir un falso positivo
+
+- **Problema:** con el prompt v1, la visión clasificó `FUGA_ACEITE` con confianza 0.65–0.75 en tres imágenes, **dos de ellas sin ninguna fuga** (un motor limpio y seco, y un charco incoloro).
+- **Alternativas:** (a) subir el umbral de confianza aceptable; (b) cambiar de modelo; (c) reescribir el prompt y ampliar el catálogo de categorías.
+- **Decisión:** (c), prompt `vision-v2`: describir la escena antes de clasificar, citar evidencia concreta (color, brillo, extensión, punto de goteo) para afirmar una fuga, declarar las alternativas descartadas, y nueva categoría `FLUIDO_NO_IDENTIFICADO`.
+- **Justificación:** (a) no servía porque la confianza era igual de alta cuando acertaba y cuando inventaba; el problema no era el umbral sino el sesgo. (b) habría costado más sin atacar la causa: el prompt pedía buscar fallas y enumeraba fugas, y `SIN_HALLAZGO` era una opción perdida en una lista dominada por fallas. Tras el cambio: motor limpio `SIN_HALLAZGO`, charco incoloro `FLUIDO_NO_IDENTIFICADO`, fuga real sigue detectada con 0.86.
+- **Riesgo:** un prompt más estricto puede volver al modelo demasiado conservador y hacerle pasar por alto una fuga pequeña o mal iluminada (falso negativo). En este sistema es el error menos malo, porque la telemetría y el dato maestro siguen pudiendo levantar la alerta, pero hay que vigilarlo con casos de fugas leves.
+
+## D10 · Una transcripción se rechaza por `no_speech_prob`, no por estar vacía
+
+- **Problema:** con un audio de ruido de taller sin voz, Whisper **no** devuelve texto vacío: alucina una frase plausible. Mi filtro comprobaba `texto == ""` y la dejaba pasar como evidencia válida.
+- **Alternativas:** (a) lista negra de frases típicas de alucinación; (b) umbral sobre `no_speech_prob` y sobre la confianza calculada; (c) pedirle al agente que juzgue si el texto tiene sentido.
+- **Decisión:** (b), con `no_speech_prob >= 0.60` o confianza < 0.30 → `SIN_HABLA_DETECTADA` / `CONFIANZA_INSUFICIENTE`. El texto se conserva en la traza pero deja de ser evidencia.
+- **Justificación:** la lista negra (a) es frágil y no generaliza. La (c) le pide a un LLM que detecte el problema de otro LLM, sin ninguna señal nueva. El umbral usa una señal medida: 0.808 en el ruido contra menos de 0.01 en las notas reales, un margen muy amplio.
+- **Riesgo:** una nota de voz grabada en un patio muy ruidoso podría superar el umbral y descartarse siendo válida. La consecuencia es degradación, no un error de decisión: el sistema sigue con las otras fuentes y lo declara.
+
+## D11 · La caché no puede mentir en la latencia
+
+- **Problema:** al devolver un resultado guardado, el sistema informaba la latencia de la llamada original (14 961 ms) junto a la etiqueta "desde caché". Las métricas por etapa habrían quedado infladas y el p95 del Hito 5 no significaría nada.
+- **Alternativas:** (a) no registrar latencia en los aciertos de caché; (b) informar la latencia real de leer la caché y guardar la original aparte.
+- **Decisión:** (b): `latencia_ms` es el costo real (3 ms) y `latencia_original_ms` conserva el de la llamada.
+- **Justificación:** las dos cifras significan cosas distintas y las dos hacen falta: una mide lo que tarda el sistema hoy, la otra lo que costaría sin caché. Borrar una deja huecos en las métricas.
+- **Riesgo:** hay que recordar que el p95 de una etapa mezcla aciertos y fallos de caché. Al agregar métricas (Hito 5) habrá que separarlos.

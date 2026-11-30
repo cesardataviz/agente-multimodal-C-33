@@ -1,0 +1,64 @@
+[C-33 | semilla 9535 | 2026-11-30]
+PROMPT DE VISION vision-v2 - correccion del falso positivo de la v1
+
+COMPARACION (misma imagen, mismo modelo, solo cambia el prompt)
+
+  imagen                      v1                          v2
+  --------------------------  --------------------------  --------------------------
+  b14_fuga_refrigerante       FUGA_REFRIGERANTE  0.85      FUGA_REFRIGERANTE  0.86   (correcto en ambas)
+  b23_motor_limpio            FUGA_ACEITE        0.75      SIN_HALLAZGO       0.85   (CORREGIDO)
+  b23_motor_usado             FUGA_ACEITE        0.65      SIN_HALLAZGO       0.75   (CORREGIDO)
+  ambigua_charco              FUGA_ACEITE        0.75      FLUIDO_NO_IDENT.   0.60   (CORREGIDO)
+
+En la v1 el prompt inducia el hallazgo: pedia buscar fallas y enumeraba tipos de fuga,
+y el modelo encontraba una fuga en las tres imagenes, incluso en un motor limpio y seco,
+siempre con una confianza parecida (0.65-0.75). La v2 obliga a describir la escena antes
+de clasificar, exige citar evidencia concreta para afirmar una fuga y agrega la categoria
+FLUIDO_NO_IDENTIFICADO. Ver DECISIONES.md D9.
+
+SALIDA COMPLETA DE LA v2
+
+--- b14_fuga_refrigerante.png
+    tipo_evidencia : FUGA_REFRIGERANTE
+    confianza      : 0.85 | calidad 0.64 (factor 1.0) -> ajustada 0.85
+    componente     : zona inferior trasera del vehículo (sobre eje/depósito lateral)
+    escena         : Vista del vano inferior trasero de un bus sobre pavimento, tomada a plena luz. Se aprecian las ruedas traseras y la parte inferior del chasis; el suelo y la estructura están en general secos excepto una mancha líquida brillante de color verde en primer plano.
+    descripcion    : En el pavimento bajo la parte trasera del vehículo hay una acumulación de líquido de color verde brillante. La mancha tiene bordes irregulares y superficie reflectante indicativa de líquido fresco; está situada directamente debajo del área del chasis/depósito visible en la imagen.
+    evidencia      - Color verde intenso y uniforme del líquido (no marrón ni transparente).
+    evidencia      - Superficie brillante/reflectante, aspecto de líquido húmedo y reciente.
+    evidencia      - Acumulación en forma de charco con bordes irregulares sobre el pavimento, localizada debajo del vehículo.
+    evidencia      - No se observa aceite oscuro ni suciedad seca en la mancha; el contraste con el pavimento seco es evidente.
+    descartadas    : Consideré que podría tratarse de aceite (descartado porque el color es verde, no oscuro ni negro) o agua/condensado (descartado por el color verde y la extensión del charco); también se consideró un derrame externo de algún producto (no puede descartarse totalmente) y una anomalía de color en la foto (descartada por la uniformidad y el brillo del líquido). No se pudo identificar visualmente un punto exacto de goteo en la estructura del vehículo en esta imagen.
+
+--- b23_motor_limpio.png
+    tipo_evidencia : SIN_HALLAZGO
+    confianza      : 0.7 | calidad 0.613 (factor 1.0) -> ajustada 0.7
+    componente     : Compartimiento del motor (vista frontal)
+    escena         : Vista frontal del compartimiento del motor de un bus, iluminación uniforme. Se observan poleas y correas en la parte central, varias mangueras de caucho, tubería metálica curvada a la izquierda y un depósito plástico opaco color crema a la derecha. Superficies metálicas con suciedad y depósitos secos; suelo del taller visible debajo del vano.
+    descripcion    : Componentes del sistema de transmisión/accesorios del motor visibles (poleas, tensores, correas), mangueras y depósito de líquido. Las superficies presentan suciedad y depósitos secos pero no hay charcos, goteos ni áreas con brillo húmedo claramente distinguibles en la imagen.
+    descartadas    : Consideré que podría tratarse de una fuga de aceite, pero no se observa brillo aceitoso ni manchas oscuras frescas en las piezas ni charco debajo. Consideré fuga de refrigerante, pero no hay manchas de color (verde/rosa) ni residuo húmedo alrededor de mangueras o del depósito. Consideré condensado/agua, pero no hay gotas ni brillo típico de agua. También se consideró que el oscurecimiento puede deberse a suciedad o grasa vieja seca; por falta de evidencia húmeda o color identificable se descartaron las fugas.
+
+--- b23_motor_usado.png
+    tipo_evidencia : FLUIDO_NO_IDENTIFICADO
+    confianza      : 0.6 | calidad 0.484 (factor 0.884) -> ajustada 0.53
+    componente     : compartimento del motor (zona frontal inferior: radiador/intercooler, mangueras y poleas)
+    escena         : Vista cenital del compartimento del motor de un vehículo (probablemente un bus) con radiador/intercooler centrado, varias mangueras, poleas y componentes metálicos. Iluminación suficiente y enfoque aceptable; superficies en general sucias y con depósitos de grasa vieja.
+    descripcion    : Se observa el compartimento del motor con el intercooler/radiador en el centro y múltiples mangueras y poleas alrededor. Las superficies muestran suciedad y depósitos oscuros. Hay una pequeña mancha oscura cerca del borde inferior izquierdo del encuadre sobre la carrocería blanca; no se aprecia un charco ni trazas extensas de líquido.
+    evidencia      - Pequeña mancha oscura sobre la carrocería blanca en el borde inferior izquierdo (forma puntual, ~centímetros de diámetro).
+    evidencia      - Ausencia de charco o extensión amplia de líquido en el área visible.
+    evidencia      - Superficies metálicas y mangueras con suciedad/grasa acumulada, pero sin brillo generalizado que indique líquido fresco en toda la zona.
+    descartadas    : Consideré que la mancha podría ser aceite (por color oscuro) pero no hay acumulación ni brillo claro que confirme un goteo activo desde un punto concreto. También consideré que pudiera ser suciedad/grasas viejas adheridas o alquitrán/respingo de la vía; la forma puntual sugiere una posible gota reciente pero no puede descartarse que sea suciedad seca. Finalmente, consideré agua/condensado pero el color oscuro hace esta opción menos probable.
+
+--- ambigua_charco.png
+    tipo_evidencia : FLUIDO_NO_IDENTIFICADO
+    confianza      : 0.6 | calidad 0.718 (factor 1.0) -> ajustada 0.6
+    componente     : rueda y suelo junto al guardabarros (zona inferior del bus)
+    escena         : Se muestra la rueda delantera/derecha de un bus (llanta y neumático) y la zona de pavimento adyacente. La foto está tomada a plena luz, con la parte inferior de la carrocería visible; en el suelo, frente a la rueda, hay una mancha húmeda claramente diferenciada del resto del pavimento.
+    descripcion    : En el pavimento, delante/ligeramente al lado de la rueda, hay una mancha de líquido de contorno irregular. También se observa una pequeña área más oscura cerca del borde interior de la rueda.
+    evidencia      - Mancha de líquido en el suelo con contorno irregular localizada frente/pegada a la rueda del bus
+    evidencia      - Color marrón claro/amarillento del líquido en la mancha principal
+    evidencia      - Brillo tenue en la superficie del líquido, sin apariencia de irisación ni brillo aceitoso evidente
+    evidencia      - Extensión notable en el pavimento (ocupa varios decímetros cuadrados)
+    evidencia      - Pequeña zona más oscura junto al neumático que podría indicar el punto de origen visible en la imagen
+    descartadas    : Consideré que pudiera tratarse de una fuga de aceite (esperaría color más oscuro y/o una película brillante/irisada en la mancha) y lo descarté porque no se aprecia esa irisación ni color negro intenso. Consideré suciedad o grasa seca en el pavimento, pero la zona tiene aspecto húmedo con brillo, por lo que no parece solo suciedad seca. Consideré refrigerante (normalmente presenta coloración verde/rosada u otra tonalidad reconocible), pero no se ven esos tonos; tampoco es posible confirmar que sea solo agua (podría ser agua con suciedad). No se puede determinar con la foto si el origen es condensado, agua de limpieza o un fluido del vehículo.
+
