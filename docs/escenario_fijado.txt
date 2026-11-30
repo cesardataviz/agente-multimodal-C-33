@@ -1,0 +1,52 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+ELEMENTO 2 | umbrales de alerta por modelo
+modelo       marca/modelo             temp_crit presion_min  vib_max
+M-SCA-K410   Scania K410 IB               105.0        2.20      4.5
+M-VOL-9800   Volvo 9800 DD                105.0        1.80      5.5
+M-MER-O500   Mercedes-Benz O500 RSD        98.0        2.00      6.5
+M-HIN-RK8    Hino RK8 JSKA                 98.0        2.00      4.5
+
+ELEMENTOS 1, 3 y 4 | estado por unidad (ultima lectura de telemetria)
+unidad  modelo         temp  pres   vib  km_serv  venc  OT ruta    pax  ocup criticidad  alertas
+B-02    M-SCA-K410     79.7  1.93   3.5     6200    no   1 R-01     17  0.34 ALTA        presion de aceite 1.93 bar < minima 2.2 bar
+B-05    M-SCA-K410     99.1  1.45   4.3    23290    SI   0 R-06     11  0.22 ALTA        presion de aceite 1.45 bar < minima 2.2 bar
+B-07    M-VOL-9800     99.0  2.87   4.1    13202    no   0 R-04     27  0.48 ALTA        -
+B-09    M-VOL-9800    106.3  2.30   6.6    23528    no   2 R-06      9  0.16 ALTA        temperatura 106.3 C > critica 105.0 C; vibracion 6.6 mm/s > maxima 5.5 mm/s
+B-11    M-MER-O500     83.9  3.03   3.9    18472    SI   0 R-03     14  0.29 MEDIA       -
+B-14    M-MER-O500    104.1  3.08   3.4    16288    no   0 R-05     38  0.79 MEDIA       temperatura 104.1 C > critica 98.0 C
+B-16    M-HIN-RK8      80.7  1.83   4.9    11316    no   1 R-05     10  0.25 MEDIA       presion de aceite 1.83 bar < minima 2.0 bar; vibracion 4.9 mm/s > maxima 4.5 mm/s
+B-18    M-HIN-RK8      98.8  2.82   4.9     5930    no   1 R-02     16  0.40 ALTA        temperatura 98.8 C > critica 98.0 C; vibracion 4.9 mm/s > maxima 4.5 mm/s
+B-21    M-SCA-K410     88.5  1.73   3.7    16477    no   0 R-05     24  0.48 MEDIA       presion de aceite 1.73 bar < minima 2.2 bar
+B-23    M-VOL-9800     97.0  2.63   4.4    24968    no   1 R-02     18  0.32 ALTA        -
+
+ELEMENTO 3 · ordenes de trabajo abiertas (dato maestro)
+  OT-B-02-1    B-02   CORREA             abierta 2026-11-24 (HISTORICO)
+  OT-B-09-1    B-09   ELECTRICO          abierta 2026-11-10 (HISTORICO)
+  OT-B-09-2    B-09   FRENOS             abierta 2026-11-17 (HISTORICO)
+  OT-B-16-1    B-16   ELECTRICO          abierta 2026-11-24 (HISTORICO)
+  OT-B-18-1    B-18   FRENOS             abierta 2026-11-14 (HISTORICO)
+  OT-B-23-1    B-23   SOBRECALENTAMIENTO abierta 2026-11-29 (HISTORICO)
+
+Resumen: 10 unidades · 30 lecturas | 6 ordenes abiertas
+[C-33 | semilla 9535 | 2026-11-30]
+Base reconstruida: E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\data\flota.db
+  modelos               4 filas
+  rutas                 6 filas
+  unidades             10 filas
+  tipos_falla           7 filas
+  umbrales              4 filas
+  telemetria           30 filas
+  mantenimiento        10 filas
+  ordenes_trabajo       6 filas
+  asignaciones         10 filas
+
+Unidades que requieren atencion segun el dato maestro y la telemetria:
+  B-02: presion de aceite 1.93 bar < minima 2.2 bar
+  B-05: servicio vencido | presion de aceite 1.45 bar < minima 2.2 bar
+  B-09: estado=EN_OBSERVACION | temperatura 106.3 C > critica 105.0 C | vibracion 6.6 mm/s > maxima 5.5 mm/s
+  B-11: servicio vencido
+  B-14: temperatura 104.1 C > critica 98.0 C
+  B-16: presion de aceite 1.83 bar < minima 2.0 bar | vibracion 4.9 mm/s > maxima 4.5 mm/s
+  B-18: estado=EN_OBSERVACION | temperatura 98.8 C > critica 98.0 C | vibracion 4.9 mm/s > maxima 4.5 mm/s
+  B-21: presion de aceite 1.73 bar < minima 2.2 bar

@@ -1,0 +1,5 @@
+modelo_id,marca,modelo,tipo_motor,intervalo_servicio_km
+M-SCA-K410,Scania,K410 IB,diesel_6cil,20000
+M-VOL-9800,Volvo,9800 DD,diesel_6cil,25000
+M-MER-O500,Mercedes-Benz,O500 RSD,diesel_6cil,18000
+M-HIN-RK8,Hino,RK8 JSKA,diesel_4cil,15000

@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secretos: solo se publica .env.example
+.env
+
+# Base de datos: se reconstruye con `uv run python cargar_datos.py`
+data/flota.db
+
+# Cache de percepcion (Hito 2)
+data/cache/
+
+# Trazas locales de ejecucion (se versiona una muestra en evidencia/)
+trazas/*.jsonl

@@ -1,0 +1,23 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+Unidad B-14 | Mercedes-Benz O500 RSD (2019)
+  estado operativo (dato maestro): OPERATIVA
+
+EVIDENCIA INSTRUMENTAL (telemetria, puede estar descalibrada)
+  lectura de 2026-11-30T05:55
+    temperatura refrigerante 104.1 C (critica 98.0)
+    presion de aceite        3.08 bar (minima 2.0)
+    vibracion                3.4 mm/s (maxima 6.5)
+  alertas: temperatura 104.1 C > critica 98.0 C
+
+DATO MAESTRO (tiene autoridad, puede estar desactualizado)
+  km total 476100 | desde el ultimo servicio 16288 de 18000 -> al dia
+  ordenes de trabajo abiertas: 0
+  asignacion de hoy: R-05 Lima-Ica (300 km, perfil costa) salida 2026-11-30T06:00
+  pasajeros 38/48 (ocupacion 0.79) -> criticidad MEDIA
+
+PERCEPCION (pendiente, Hito 2)
+  audio : no entregado
+  imagen: no entregada
+
+Sin percepcion ni agente todavia: este esqueleto no propone ninguna accion.

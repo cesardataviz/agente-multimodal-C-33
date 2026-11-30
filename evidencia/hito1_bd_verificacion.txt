@@ -1,0 +1,48 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+-- estado operativo por unidad
+   SELECT unidad_id, estado_operativo FROM unidades ORDER BY unidad_id
+    ('B-02', 'OPERATIVA')
+    ('B-05', 'OPERATIVA')
+    ('B-07', 'OPERATIVA')
+    ('B-09', 'EN_OBSERVACION')
+    ('B-11', 'OPERATIVA')
+    ('B-14', 'OPERATIVA')
+    ('B-16', 'OPERATIVA')
+    ('B-18', 'EN_OBSERVACION')
+    ('B-21', 'OPERATIVA')
+    ('B-23', 'OPERATIVA')
+
+-- ordenes abiertas (dato maestro)
+   SELECT orden_id, unidad_id, tipo_falla, fecha_apertura, origen FROM ordenes_trabajo WHERE estado='ABIERTA' ORDER BY unidad_id
+    ('OT-B-02-1', 'B-02', 'CORREA', '2026-11-24', 'HISTORICO')
+    ('OT-B-09-1', 'B-09', 'ELECTRICO', '2026-11-10', 'HISTORICO')
+    ('OT-B-09-2', 'B-09', 'FRENOS', '2026-11-17', 'HISTORICO')
+    ('OT-B-16-1', 'B-16', 'ELECTRICO', '2026-11-24', 'HISTORICO')
+    ('OT-B-18-1', 'B-18', 'FRENOS', '2026-11-14', 'HISTORICO')
+    ('OT-B-23-1', 'B-23', 'SOBRECALENTAMIENTO', '2026-11-29', 'HISTORICO')
+
+-- umbrales por modelo (semilla, elemento 2)
+   SELECT * FROM umbrales
+    ('M-SCA-K410', 105.0, 2.2, 4.5)
+    ('M-VOL-9800', 105.0, 1.8, 5.5)
+    ('M-MER-O500', 98.0, 2.0, 6.5)
+    ('M-HIN-RK8', 98.0, 2.0, 4.5)
+
+-- servicio vencido (semilla, elemento 3)
+   SELECT unidad_id, km_desde_servicio, intervalo_servicio_km FROM mantenimiento WHERE servicio_vencido=1
+    ('B-05', 23290, 20000)
+    ('B-11', 18472, 18000)
+
+-- criticidad del dia (semilla, elemento 4)
+   SELECT unidad_id, ruta_id, pasajeros_programados, asientos, ocupacion, criticidad FROM asignaciones ORDER BY criticidad, unidad_id
+    ('B-02', 'R-01', 17, 50, 0.34, 'ALTA')
+    ('B-05', 'R-06', 11, 50, 0.22, 'ALTA')
+    ('B-07', 'R-04', 27, 56, 0.48, 'ALTA')
+    ('B-09', 'R-06', 9, 56, 0.16, 'ALTA')
+    ('B-18', 'R-02', 16, 40, 0.4, 'ALTA')
+    ('B-23', 'R-02', 18, 56, 0.32, 'ALTA')
+    ('B-11', 'R-03', 14, 48, 0.29, 'MEDIA')
+    ('B-14', 'R-05', 38, 48, 0.79, 'MEDIA')
+    ('B-16', 'R-05', 10, 40, 0.25, 'MEDIA')
+    ('B-21', 'R-05', 24, 50, 0.48, 'MEDIA')

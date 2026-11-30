@@ -1,0 +1,7 @@
+ruta_id,origen,destino,km,duracion_h,perfil
+R-01,Lima,Huancayo,320,7.0,sierra_alta
+R-02,Lima,Arequipa,1010,16.0,costa_larga
+R-03,Lima,Trujillo,560,9.0,costa
+R-04,Arequipa,Cusco,520,10.0,sierra_alta
+R-05,Lima,Ica,300,4.5,costa
+R-06,Huancayo,Ayacucho,260,6.5,sierra_alta

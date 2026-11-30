@@ -1,0 +1,8 @@
+tipo_falla,sistema,descripcion,severidad_base,inmoviliza_siempre
+FUGA_ACEITE,motor,Perdida de aceite por carter sellos o lineas de lubricacion,ALTA,0
+SOBRECALENTAMIENTO,motor,Temperatura de refrigerante por encima del limite del modelo,ALTA,0
+FRENOS,frenos,Perdida de eficacia de frenado olor a quemado o fuga de aire,CRITICA,1
+NEUMATICO,rodaje,Desgaste irregular corte o presion fuera de rango,MEDIA,0
+CORREA,motor,Correa de accesorios agrietada floja o con ruido,MEDIA,0
+VIBRACION,chasis,Vibracion anormal en marcha o al frenar,MEDIA,0
+ELECTRICO,electrico,Falla de luces tablero alternador o bateria,BAJA,0
