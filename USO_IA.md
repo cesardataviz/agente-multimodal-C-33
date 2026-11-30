@@ -20,6 +20,8 @@ final. El enunciado exige además **al menos un caso en que la herramienta se eq
 | 2 | `percepcion/stt.py` | transcripción con `whisper-1` y confianza derivada de `avg_logprob` / `no_speech_prob` | lo mantuve, pero el filtro propuesto para audio sin voz (comprobar texto vacío) no funcionaba: ver abajo |
 | 2 | `percepcion/vision.py` | prompt de inspección con catálogo cerrado de tipos de evidencia (v1) | lo reescribí entero tras medir un falso positivo sistemático: ver abajo |
 | 2 | `percepcion/validaciones.py` | validaciones de formato y tamaño, y la idea de medir nitidez con `FIND_EDGES` | cambié la fórmula de calidad tras comprobar que le daba 0.443 a una foto desenfocada (D8), y agregué el rechazo por calidad antes de llamar a la API |
+| 3 | `tools.py` | estructura de las tres tools con contratos pydantic y códigos de error | exigí que la aprobación fuera un argumento de la tool y no una comprobación del orquestador (D12), abrí la base en modo `ro` en las consultas (D13) y añadí la idempotencia por `run_id` (D14) |
+| 3 | `tests/test_tools.py` | pruebas del camino feliz de cada tool | agregué los casos que de verdad importan: que la falta de aprobación y el rechazo **no dejen rastro en la base**, que `UNIDAD_NO_EXISTE` y `SIN_TELEMETRIA` no se confundan, y que la base en modo `ro` rechace un `UPDATE` |
 
 ## Decisiones propias que la IA no habría tomado
 

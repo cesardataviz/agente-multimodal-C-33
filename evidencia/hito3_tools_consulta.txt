@@ -1,0 +1,110 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+==============================================================================
+TOOL 1 · consultar_unidad('B-14') · DATO MAESTRO, solo lectura
+==============================================================================
+{
+  "tool": "consultar_unidad",
+  "ok": true,
+  "latencia_ms": 0,
+  "codigo_error": null,
+  "error": null,
+  "unidad_id": "B-14",
+  "marca": "Mercedes-Benz",
+  "modelo": "O500 RSD",
+  "anio": 2019,
+  "estado_operativo": "OPERATIVA",
+  "km_total": 476100,
+  "km_desde_servicio": 16288,
+  "intervalo_servicio_km": 18000,
+  "servicio_vencido": false,
+  "ordenes_abiertas": [],
+  "asignacion": {
+    "ruta_id": "R-05",
+    "origen": "Lima",
+    "destino": "Ica",
+    "km": 300,
+    "perfil": "costa",
+    "hora_salida": "2026-11-30T06:00",
+    "pasajeros_programados": 38,
+    "asientos": 48,
+    "ocupacion": 0.79,
+    "criticidad": "MEDIA"
+  }
+}
+
+==============================================================================
+TOOL 1 · error: la unidad no existe (no es una lista vacia)
+==============================================================================
+{
+  "tool": "consultar_unidad",
+  "ok": false,
+  "argumentos": {
+    "unidad_id": "B-99"
+  },
+  "latencia_ms": 0,
+  "codigo_error": "UNIDAD_NO_EXISTE",
+  "error": "la unidad B-99 no esta en el catalogo de la flota",
+  "unidad_id": null,
+  "marca": null,
+  "modelo": null,
+  "anio": null,
+  "estado_operativo": null,
+  "km_total": null,
+  "km_desde_servicio": null,
+  "intervalo_servicio_km": null,
+  "servicio_vencido": false,
+  "ordenes_abiertas": [],
+  "asignacion": null
+}
+
+==============================================================================
+TOOL 2 · consultar_telemetria('B-14') · EVIDENCIA INSTRUMENTAL
+==============================================================================
+{
+  "tool": "consultar_telemetria",
+  "ok": true,
+  "latencia_ms": 2,
+  "codigo_error": null,
+  "error": null,
+  "unidad_id": "B-14",
+  "ultima": {
+    "momento": "2026-11-30T05:55",
+    "temp_refrigerante_c": 104.1,
+    "presion_aceite_bar": 3.08,
+    "vibracion_mm_s": 3.4
+  },
+  "previas": [
+    {
+      "momento": "2026-11-30T05:00",
+      "temp_refrigerante_c": 101.5,
+      "presion_aceite_bar": 1.55,
+      "vibracion_mm_s": 4.9
+    },
+    {
+      "momento": "2026-11-30T04:00",
+      "temp_refrigerante_c": 98.7,
+      "presion_aceite_bar": 2.37,
+      "vibracion_mm_s": 4.6
+    }
+  ],
+  "umbrales": {
+    "temp_critica_c": 98.0,
+    "presion_min_bar": 2.0,
+    "vibracion_max_mm_s": 6.5
+  },
+  "alertas": [
+    "temperatura 104.1 C > critica 98.0 C"
+  ],
+  "en_alerta": true,
+  "tendencia_temp": "sube"
+}
+
+==============================================================================
+TOOL 2 · unidad sana: la misma tool, sin alertas
+==============================================================================
+  en_alerta = False | alertas = []
+  ultima lectura: {'momento': '2026-11-30T05:55', 'temp_refrigerante_c': 99.0, 'presion_aceite_bar': 2.87, 'vibracion_mm_s': 4.1}
+  umbrales del modelo: {'temp_critica_c': 105.0, 'presion_min_bar': 1.8, 'vibracion_max_mm_s': 5.5}
+
+(para ver la tool de accion: uv run python demo_tools.py --escribir)

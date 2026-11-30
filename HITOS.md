@@ -7,8 +7,8 @@ El plan completo está en `../PLAN_C-33.md`.
 |---|---|---|
 | 1 | Escenario, semilla y datos | ✅ completado |
 | 2 | Percepción: audio (STT) e imagen (visión) | ✅ completado |
-| 3 | Datos y tools (consulta + acción persistente) | ⬜ siguiente |
-| 4 | Agente multimodal, memoria y contradicción | ⬜ |
+| 3 | Datos y tools (consulta + acción persistente) | ✅ completado |
+| 4 | Agente multimodal, memoria y contradicción | ⬜ siguiente |
 | 5 | Human in the Loop y observabilidad | ⬜ |
 | 6 | Robustez, informe y video | ⬜ |
 
@@ -194,4 +194,83 @@ de ver que le daba 0.443 a una foto completamente desenfocada.
    ⬅ *pendiente*
 5. **El sistema sigue funcionando con una sola fuente, pero con menos confianza. ¿Dónde
    pondría el límite para decir "con esto no decido"?**
+   ⬅ *pendiente*
+
+---
+
+## Hito 3 · Datos y tools — ✅ completado (2026-11-30)
+
+**Qué se construyó**
+
+- `tools.py` con las tres herramientas del agente y su contrato tipado (pydantic):
+  - `consultar_unidad()` — **dato maestro**: estado operativo, mantenimiento, órdenes
+    abiertas con su catálogo de falla (incluido `inmoviliza_siempre`) y la asignación del
+    día con su criticidad.
+  - `consultar_telemetria()` — **evidencia instrumental**: últimas lecturas comparadas en
+    Python contra los umbrales del modelo, con alertas y tendencia de temperatura.
+  - `registrar_orden_trabajo()` — **acción con efecto persistente**: crea la orden y
+    cambia el estado de la unidad, en una sola transacción y solo con aprobación humana.
+- `demo_tools.py`: recorre las tres tools, incluido el efecto persistente verificado con
+  SQL antes y después. Sirve para el bloque de código y de demo del video.
+- `tests/` con 17 pruebas sobre una base temporal construida desde la semilla, sin tocar
+  `data/flota.db` ni llamar a ningún proveedor.
+- `main.py` ahora lee el dato maestro **por tool**, no del escenario en memoria: el
+  orquestador y el agente usan el mismo camino a los datos.
+
+**Lo que hace que estas tools no sean triviales**
+
+- **Mínimo privilegio real:** las dos tools de consulta abren SQLite en modo `ro` por URI.
+  No es una promesa del prompt: una escritura por ese camino falla en el motor. No existe
+  ninguna tool que reciba SQL libre — el agente elige *qué* preguntar, nunca *cómo*.
+- **El control vive en la herramienta.** Sin una `Aprobacion` con `aprobado=True`, la tool
+  de acción no escribe nada y devuelve `FALTA_APROBACION`. Si el control estuviera solo en
+  la interfaz, cualquier otro camino al código podría saltárselo.
+- **Idempotencia por `run_id`:** repetir la misma ejecución devuelve `ya_existia=True` y no
+  crea una segunda orden. Es la lección del Módulo 3 sobre los efectos secundarios al
+  reanudar un flujo pausado, aplicada antes de que exista la pausa.
+- **"No existe" ≠ "no hay datos":** `UNIDAD_NO_EXISTE` frente a `SIN_TELEMETRIA`. La
+  segunda, en producción, es una alerta por sí sola: un sensor caído.
+
+**Qué falló**
+
+Nada que no estuviera previsto: las pruebas pasaron en la primera ejecución. Lo que sí
+cambió respecto del diseño inicial fue el reparto de responsabilidades — `main.py` leía el
+dato maestro del escenario en memoria, un camino que el agente nunca va a tener. Se
+reemplazó por las tools para que diagrama, código y video describan el mismo sistema.
+
+**Qué aprendí**
+
+- Una tool de consulta y una de acción no se parecen: una puede repetirse sin consecuencia
+  y la otra no. Esa diferencia se expresa en el código (modo de apertura de la base,
+  aprobación obligatoria, idempotencia), no en un comentario.
+- Validar los argumentos contra el catálogo (`tipos_falla`, severidades, estados) evita que
+  el agente invente categorías. El modelo propone; el catálogo decide qué es aceptable.
+- Poner la aprobación en la firma de la tool obliga a que el HITL del Hito 5 sea real: no
+  hay forma de escribir sin pasar por ahí.
+
+**Qué decisión cambió**
+
+D12 (el control en la tool), D13 (solo lectura y sin SQL libre) y D14 (idempotencia por
+`run_id`).
+
+**Evidencia**
+
+`EVIDENCIAS.md` · evidencias 13 a 16.
+
+### Preguntas de razonamiento del Hito 3
+
+> Responder con mis palabras antes de pasar al Hito 4.
+
+1. **¿Por qué la aprobación es un argumento de la tool y no una pregunta en la interfaz?**
+   ⬅ *pendiente*
+2. **¿Qué pasaría sin la idempotencia por `run_id` si el flujo se reanuda después de la
+   pausa del Hito 5?**
+   ⬅ *pendiente*
+3. **¿Por qué no expondría una tool `ejecutar_sql(consulta)` aunque fuera más flexible?**
+   ⬅ *pendiente*
+4. **`SIN_TELEMETRIA` en una unidad que sí existe: ¿es un error del sistema o información
+   del negocio? ¿Qué debería hacer el agente con eso?**
+   ⬅ *pendiente*
+5. **La comparación contra los umbrales se hace en Python y no se le pregunta al modelo.
+   ¿Qué más de mi sistema debería seguir esa misma regla?**
    ⬅ *pendiente*

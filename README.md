@@ -3,10 +3,11 @@
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
 
-> **Estado: Hitos 1 y 2 de 6 completados.** Hoy el sistema percibe (audio e imagen),
-> consulta la telemetría y el dato maestro, valida sus entradas y mide cada etapa. Tools
-> con efecto persistente, agente, memoria, HITL y observabilidad completa llegan en los
-> hitos 3 a 5.
+> **Estado: Hitos 1, 2 y 3 de 6 completados.** Hoy el sistema percibe (audio e imagen),
+> consulta la telemetría y el dato maestro **por tool**, valida sus entradas, mide cada
+> etapa y tiene una acción con efecto persistente que no se ejecuta sin aprobación humana.
+> El agente que combina las cuatro fuentes (Hito 4), el Human in the Loop y la
+> observabilidad completa (Hito 5) todavía no están.
 
 ## El problema
 
@@ -84,6 +85,29 @@ Verifica la instalación y **blinda la semilla**: comprueba que C-33/9535 sigue 
 los valores fijados en `docs/escenario_fijado.txt`. Si alguien reordena las llamadas al
 generador aleatorio, la secuencia se corre y esta prueba falla de inmediato.
 
+```bash
+uv run pytest tests/ -v          # 17 pruebas de las tools, sin API
+uv run python demo_tools.py      # recorrido por las tres tools
+```
+
+## Las tres tools
+
+| Tool | Naturaleza | Qué devuelve |
+|---|---|---|
+| `consultar_unidad()` | lectura de **dato maestro**, base abierta en modo `ro` | estado operativo, mantenimiento, órdenes abiertas y asignación del día |
+| `consultar_telemetria()` | lectura de **evidencia instrumental**, modo `ro` | últimas lecturas contra los umbrales del modelo, alertas y tendencia |
+| `registrar_orden_trabajo()` | **acción con efecto persistente** | crea la orden y cambia el estado de la unidad, en una transacción |
+
+La acción **no escribe nada sin una aprobación humana** (`FALTA_APROBACION`) y es
+idempotente por `run_id`: reintentar la misma ejecución no crea una segunda orden. El
+control está en la propia herramienta, no en la interfaz, porque es el último punto antes
+del efecto. No existe ninguna tool que reciba SQL libre.
+
+```bash
+uv run python demo_tools.py --escribir   # muestra el efecto persistente con SQL antes/después
+uv run python cargar_datos.py            # devuelve la base al escenario original
+```
+
 ## Dónde actúa la semilla
 
 Toda en [`escenario.py`](escenario.py), con un único `random.Random(9535)` y el orden de
@@ -107,8 +131,11 @@ config_caso.py         identidad del caso (CASO_ID, SEMILLA, fecha de referencia
 escenario.py           LA SEMILLA ACTÚA AQUÍ: 4 elementos + reglas de negocio deterministas
 cargar_datos.py        catálogo CSV + escenario -> data/flota.db (dato maestro)
 main.py                orquestador CLI
+tools.py               las tres tools con contrato tipado y manejo de errores
+demo_tools.py          recorrido por las tools, con el efecto persistente verificado
 generar_media.py       material de prueba sintético (voz, fotos, archivos inválidos)
 smoke_test.py          prueba mínima sin API; blinda los valores de la semilla
+tests/                 17 pruebas sobre una base temporal, sin proveedor
 percepcion/
   esquemas.py          contratos tipados: toda percepción lleva confianza y error
   validaciones.py      formato, tamaño y contenido, antes de gastar una llamada

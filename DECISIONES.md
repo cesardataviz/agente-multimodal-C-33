@@ -92,3 +92,27 @@ justificación · riesgo**. Se van agregando a medida que se construye; no se es
 - **Decisión:** (b): `latencia_ms` es el costo real (3 ms) y `latencia_original_ms` conserva el de la llamada.
 - **Justificación:** las dos cifras significan cosas distintas y las dos hacen falta: una mide lo que tarda el sistema hoy, la otra lo que costaría sin caché. Borrar una deja huecos en las métricas.
 - **Riesgo:** hay que recordar que el p95 de una etapa mezcla aciertos y fallos de caché. Al agregar métricas (Hito 5) habrá que separarlos.
+
+## D12 · El control humano vive en la tool, no en la interfaz
+
+- **Problema:** ¿dónde se comprueba que una acción irreversible fue aprobada? La rúbrica penaliza explícitamente "un confirmar decorativo que no detiene la acción".
+- **Alternativas:** (a) preguntar en la interfaz y llamar a la tool si el usuario acepta; (b) que el orquestador compruebe la aprobación antes de llamar; (c) que la propia tool exija un objeto `Aprobacion` y se niegue a escribir sin él.
+- **Decisión:** (c). `registrar_orden_trabajo()` recibe `aprobacion: Aprobacion | None` y devuelve `FALTA_APROBACION` sin tocar la base si no la trae.
+- **Justificación:** la tool es el último punto antes del efecto. Con (a) o (b), cualquier otro camino al código —una prueba, un script, un agente futuro, yo mismo dentro de seis meses— puede saltarse el control sin darse cuenta. Además obliga a que el HITL del Hito 5 sea real: no existe forma de escribir que no pase por ahí.
+- **Riesgo:** la firma de la tool se vuelve menos cómoda y el agente no puede llamarla solo; hay que pasarle una aprobación que viene de fuera. Es exactamente la incomodidad que se busca.
+
+## D13 · Las tools de consulta abren la base en modo solo lectura
+
+- **Problema:** nada impedía que una tool de consulta escribiera por error, y el agente podría pedir datos de formas no previstas.
+- **Alternativas:** (a) confiar en que las consultas solo tengan `SELECT`; (b) abrir la base en modo `ro` por URI; (c) exponer una tool genérica `ejecutar_sql(consulta)` y dejar que el agente arme la consulta.
+- **Decisión:** (b), y (c) descartada por completo.
+- **Justificación:** (a) es una promesa, (b) es una garantía del motor: `sqlite3.connect("file:...?mode=ro", uri=True)` hace que cualquier escritura por ese camino falle. (c) permitiría consultas libres generadas por un modelo probabilístico, capaces de sobrecargar la base, exponer todo o modificarla; el agente elige **qué** preguntar, nunca **cómo**.
+- **Riesgo:** cada pregunta nueva exige una tool nueva o ampliar una existente; el sistema es menos flexible. A cambio, el conjunto de consultas posibles es finito, conocido y auditable.
+
+## D14 · Idempotencia por `run_id` en la acción
+
+- **Problema:** en el Hito 5 el flujo se va a pausar esperando al jefe de taller y a reanudarse después. Si al reanudar se vuelve a ejecutar el paso, se crearían dos órdenes para el mismo hecho y la unidad se inmovilizaría dos veces.
+- **Alternativas:** (a) resolverlo más adelante, cuando exista la pausa; (b) una restricción `UNIQUE` en la base; (c) comprobar el `run_id` dentro de la tool y devolver `ya_existia=True`.
+- **Decisión:** (c), con la columna `run_id` ya prevista desde el Hito 1.
+- **Justificación:** (a) es la trampa del Módulo 3, donde el efecto secundario antes de la pausa se descubrió tarde. (b) protegería la base pero haría que la tool devolviera una excepción fea en vez de un resultado interpretable. Con (c) la repetición es un resultado legítimo que el agente y la traza pueden leer.
+- **Riesgo:** dos reportes **distintos** sobre la misma unidad en la misma ejecución quedarían fusionados en una sola orden. Hoy no puede pasar porque cada ejecución atiende un reporte, pero si el sistema llegara a procesar lotes habría que incluir el reporte en la clave.

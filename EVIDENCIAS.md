@@ -75,3 +75,32 @@ se regeneran con el comando indicado.
 - **Archivo:** [evidencia/hito2_smoke_test.txt](evidencia/hito2_smoke_test.txt)
 - **Comando:** `uv run python smoke_test.py`
 - **Qué prueba:** 18 comprobaciones en verde sin usar la API, incluidas las seis validaciones de percepción con su código de error esperado.
+
+---
+
+## Hito 3 · Datos y tools
+
+### Evidencia 13 · Las dos tools de consulta y sus errores
+- **Archivo:** [evidencia/hito3_tools_consulta.txt](evidencia/hito3_tools_consulta.txt)
+- **Comando:** `uv run python demo_tools.py`
+- **Qué prueba:** `consultar_unidad("B-14")` devuelve la ficha completa desde SQLite (estado, mantenimiento, órdenes con su catálogo de falla, ruta y criticidad del día); `consultar_telemetria("B-14")` compara contra los umbrales del modelo y marca la alerta de temperatura; la unidad inexistente devuelve `UNIDAD_NO_EXISTE` en vez de una respuesta vacía; y la unidad sana (B-07) pasa por la misma tool sin ninguna alerta.
+
+### Evidencia 14 · La acción protegida y su efecto persistente
+- **Archivo:** [evidencia/hito3_accion_protegida.txt](evidencia/hito3_accion_protegida.txt)
+- **Comando:** `uv run python demo_tools.py --escribir`
+- **Qué prueba:** con consulta SQL antes y después de cada intento —
+  sin aprobación → `FALTA_APROBACION` y la base **no cambia**;
+  con rechazo del jefe de taller → `RECHAZADA_POR_HUMANO` y la base **no cambia**;
+  con aprobación → se crea `OT-B-14-A1` (origen `AGENTE`, con su `run_id`) y la unidad pasa de `OPERATIVA` a `INMOVILIZADA`;
+  repetir la misma ejecución → `ya_existia=True`, sin duplicar la orden;
+  argumentos fuera del catálogo → `TIPO_FALLA_INVALIDO`, `SEVERIDAD_INVALIDA`, `ESTADO_INVALIDO`.
+  Al final, `consultar_unidad` ya refleja el cambio: el efecto es visible para el resto del sistema.
+
+### Evidencia 15 · Pruebas automatizadas de las tools
+- **Archivo:** [evidencia/hito3_tests.txt](evidencia/hito3_tests.txt)
+- **Comando:** `uv run pytest tests/ -v`
+- **Qué prueba:** 17 pruebas en verde sobre una base temporal construida desde la semilla, sin llamar a ningún proveedor. Incluyen que la base en modo `ro` rechaza un `UPDATE`, que `UNIDAD_NO_EXISTE` y `SIN_TELEMETRIA` son casos distintos, y que ni la falta de aprobación ni el rechazo dejan rastro en la base.
+
+### Evidencia 16 · El orquestador leyendo por tool
+- **Comando:** `uv run python main.py --unidad B-09`
+- **Qué prueba:** el dato maestro ya no sale del escenario en memoria sino de `consultar_unidad`. En B-09 se ve la tensión que el agente tendrá que resolver en el Hito 4: estado `EN_OBSERVACION` por una orden de frenos abierta hace 13 días, dos alertas de telemetría, y aun así una ruta de sierra alta asignada para hoy.

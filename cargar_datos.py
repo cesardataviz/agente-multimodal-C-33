@@ -13,8 +13,9 @@ que crea el agente y no se podria verificar el efecto persistente de la tool de 
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
-from config_caso import BD, CASO_ID, DIR_DATOS, SEMILLA, encabezado_ejecucion
+from config_caso import BD, CASO_ID, SEMILLA, encabezado_ejecucion
 from escenario import (
     Escenario,
     alertas_telemetria,
@@ -122,9 +123,15 @@ CREATE INDEX idx_telemetria_unidad ON telemetria(unidad_id, momento DESC);
 """
 
 
-def construir_bd(escenario: Escenario) -> dict[str, int]:
-    DIR_DATOS.mkdir(parents=True, exist_ok=True)
-    conexion = sqlite3.connect(BD)
+def construir_bd(escenario: Escenario, destino: Path | None = None) -> dict[str, int]:
+    """Construye la base en `destino` (por defecto `data/flota.db`).
+
+    El parametro existe para las pruebas: construyen una base temporal y no tocan la
+    base real, donde el agente deja ordenes de trabajo que son evidencia.
+    """
+    destino = destino or BD
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    conexion = sqlite3.connect(destino)
     try:
         conexion.executescript(ESQUEMA)
 

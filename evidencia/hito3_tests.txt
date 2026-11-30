@@ -1,0 +1,27 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.9, pytest-9.2.0, pluggy-1.7.0 -- E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 17 items
+
+tests/test_tools.py::test_ficha_devuelve_dato_maestro PASSED             [  5%]
+tests/test_tools.py::test_ficha_acepta_minusculas_y_espacios PASSED      [ 11%]
+tests/test_tools.py::test_unidad_inexistente_no_devuelve_lista_vacia PASSED [ 17%]
+tests/test_tools.py::test_ordenes_abiertas_traen_el_catalogo_de_la_falla PASSED [ 23%]
+tests/test_tools.py::test_consulta_no_puede_escribir PASSED              [ 29%]
+tests/test_tools.py::test_telemetria_compara_contra_los_umbrales_del_modelo PASSED [ 35%]
+tests/test_tools.py::test_telemetria_sin_alerta_en_unidad_sana PASSED    [ 41%]
+tests/test_tools.py::test_no_existe_es_distinto_de_sin_datos PASSED      [ 47%]
+tests/test_tools.py::test_sin_aprobacion_no_escribe_nada PASSED          [ 52%]
+tests/test_tools.py::test_rechazo_humano_no_escribe_nada PASSED          [ 58%]
+tests/test_tools.py::test_aprobada_produce_efecto_persistente PASSED     [ 64%]
+tests/test_tools.py::test_idempotencia_por_run_id PASSED                 [ 70%]
+tests/test_tools.py::test_timeout_seguro_deja_la_unidad_retenida PASSED  [ 76%]
+tests/test_tools.py::test_argumentos_invalidos[campos0-TIPO_FALLA_INVALIDO] PASSED [ 82%]
+tests/test_tools.py::test_argumentos_invalidos[campos1-SEVERIDAD_INVALIDA] PASSED [ 88%]
+tests/test_tools.py::test_argumentos_invalidos[campos2-ESTADO_INVALIDO] PASSED [ 94%]
+tests/test_tools.py::test_argumentos_invalidos[campos3-UNIDAD_NO_EXISTE] PASSED [100%]
+
+============================= 17 passed in 3.11s ==============================
