@@ -3,11 +3,12 @@
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
 
-> **Estado: Hitos 1 a 5 de 6 completados.** El sistema percibe (audio e imagen), consulta
-> telemetría y dato maestro por tool, combina las cuatro fuentes en una decisión explicada,
-> detecta contradicciones, recuerda lo que ya concluyó sobre cada unidad, **se detiene a
-> pedir aprobación antes de inmovilizar** y deja traza de todo. Falta la batería de pruebas
-> adversariales, el informe y el video (Hito 6).
+> **Estado: los seis hitos completados.** Queda grabar el video y exportar el informe a PDF.
+
+**Documentos de la entrega:** [informe técnico](docs/informe.md) ·
+[diagrama de arquitectura](docs/diagrama_arquitectura.md) ·
+[fallas reales](docs/FALLAS.md) · [limitaciones](docs/LIMITACIONES.md) ·
+[decisiones](DECISIONES.md) · [evidencias](EVIDENCIAS.md) · [uso de IA](USO_IA.md)
 
 ## El problema
 
@@ -240,3 +241,32 @@ uv run python metricas.py         # p95 por etapa, tasas de error y de aprobaci�
 Todos los datos son **sintéticos**: la empresa, las unidades (identificadores internos
 `B-xx`, **no placas**) y las rutas. En `data/media/` no hay rostros, placas reales ni voces
 de terceros. Ninguna credencial está en el repositorio.
+
+## Checklist del enunciado
+
+| Requisito | Dónde está |
+|---|---|
+| Multimodalidad con una fuente de audio o imagen | audio (STT) **y** foto (visión) en `percepcion/` |
+| Tres fuentes participan en la decisión | cuatro: audio, foto, telemetría y dato maestro — [evidencia 17](EVIDENCIAS.md) |
+| Dos tools: consulta y acción | tres, en `tools.py` |
+| Dato estructurado consultado por una tool | `consultar_unidad()` sobre SQLite |
+| Human in the Loop: aprobación y rechazo | `hitl.py`, tres ramas — [evidencias 25 a 27](EVIDENCIAS.md) |
+| Memoria entre dos interacciones | `memoria.py`, con control `--sin-memoria` — [evidencia 21](EVIDENCIAS.md) |
+| Observabilidad: total, dos etapas, tools, errores, HITL | `observabilidad.py` y `metricas.py` — [evidencias 28 y 29](EVIDENCIAS.md) |
+| CASO_ID en README, informe, logs y video | cabecera impresa en cada ejecución |
+| SEMILLA en tres elementos, visible en el código | cuatro, en `escenario.py`; blindados por `smoke_test.py` |
+| Tres fallas reales con evidencia | siete, en [docs/FALLAS.md](docs/FALLAS.md) |
+| Cinco pruebas adversariales | diez, en `pruebas_adversariales.py` |
+| Caso contradictorio con política de autoridad | B-23 — [informe §8](docs/informe.md) |
+| Diagrama con las cuatro categorías | [docs/diagrama_arquitectura.md](docs/diagrama_arquitectura.md) |
+| README reproducible | este archivo + `smoke_test.py` |
+| `.env.example` sin credenciales | sí; `.env` está en `.gitignore` |
+| Declaración de uso de IA con caso incorrecto | [USO_IA.md](USO_IA.md), cuatro casos |
+| Sección "¿listo para producción?" | [informe §10](docs/informe.md), las diez preguntas |
+| Diario con cinco decisiones | veinte, en [DECISIONES.md](DECISIONES.md) |
+| Sin datos personales ni confidenciales | identificadores internos `B-xx`, sin placas, rostros ni voces de terceros |
+| Video ≤ 10 min con código, terminal y ejecución | **pendiente de grabar** |
+
+## Video
+
+`C-33_9535_romero.mp4` — *enlace no listado pendiente de publicar*.

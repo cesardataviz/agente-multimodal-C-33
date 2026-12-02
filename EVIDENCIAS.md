@@ -175,3 +175,16 @@ se regeneran con el comando indicado.
 - **Archivo:** [evidencia/hito5_tests.txt](evidencia/hito5_tests.txt)
 - **Comando:** `uv run pytest tests/ -v`
 - **Qué prueba:** 60 pruebas en verde. Las 19 nuevas comprueban que la solicitud no escribe en la base, que la solicitud guarda lo necesario para ejecutarse desde otro proceso, que el rechazo no deja rastro en la base pero sí en la traza y la memoria, que antes del vencimiento no pasa nada y después la unidad queda retenida y no inmovilizada, y que el estado de una solicitud es su último evento y no la suma de ellos.
+
+---
+
+## Hito 6 · Robustez y entrega
+
+### Evidencia 31 · Diez pruebas adversariales
+- **Archivo:** [evidencia/hito6_pruebas_adversariales.txt](evidencia/hito6_pruebas_adversariales.txt)
+- **Comando:** `uv run python pruebas_adversariales.py`
+- **Qué prueba:** 10 de 10 pasaron, cada una con entrada, resultado esperado, resultado real y análisis. Cubren imagen inexistente, archivo inválido, audio sin voz, unidad inexistente, unidad sin telemetría, acción sin aprobación, rechazo humano, contradicción entre fuentes, proveedor caído y foto ambigua. Corren contra una copia temporal de la base.
+
+### Evidencia 32 · Documentación de cierre
+- **Archivos:** [docs/diagrama_arquitectura.md](docs/diagrama_arquitectura.md) · [docs/FALLAS.md](docs/FALLAS.md) · [docs/LIMITACIONES.md](docs/LIMITACIONES.md) · [docs/informe.md](docs/informe.md)
+- **Qué prueba:** el diagrama con las nueve capas y las cuatro categorías marcadas y coherentes con el código; las siete fallas reales con causa raíz distinta de la hipótesis en cuatro de ellas; las limitaciones encabezadas por las tres más importantes; y el informe técnico con la sección de producción respondiendo las diez preguntas.

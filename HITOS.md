@@ -10,7 +10,7 @@ El plan completo está en `../PLAN_C-33.md`.
 | 3 | Datos y tools (consulta + acción persistente) | ✅ completado |
 | 4 | Agente multimodal, memoria y contradicción | ✅ completado |
 | 5 | Human in the Loop y observabilidad | ✅ completado |
-| 6 | Robustez, informe y video | ⬜ siguiente |
+| 6 | Robustez, informe y video | ✅ completado |
 
 ---
 
@@ -440,3 +440,54 @@ como decisión humana en la tasa de aprobación).
    ⬅ *pendiente*
 5. **¿Qué información de las trazas no debería salir nunca del taller?**
    ⬅ *pendiente*
+
+---
+
+## Hito 6 · Robustez, informe y video — ✅ completado (2026-12-01)
+
+**Qué se construyó**
+
+- `pruebas_adversariales.py`: diez pruebas ejecutables contra una **copia temporal** de la
+  base, cada una con entrada, resultado esperado, resultado real y análisis. 10 de 10
+  pasan. Ejecutarlas no ensucia la evidencia ni deja unidades inmovilizadas.
+- `docs/diagrama_arquitectura.md`: las nueve capas con las cuatro categorías marcadas, en
+  Mermaid y en texto plano para el video, más las tres alternativas que descarté y por qué.
+- `docs/FALLAS.md`: las siete fallas reales con síntoma, hipótesis, diagnóstico, causa
+  raíz, solución, aprendizaje y evidencia. En cuatro la causa raíz resultó distinta de la
+  hipótesis inicial.
+- `docs/LIMITACIONES.md`: lo que el sistema no hace, encabezado por las tres más
+  importantes.
+- `docs/informe.md`: el informe técnico completo, con la sección de producción respondiendo
+  las diez preguntas del enunciado.
+- `../GUION_VIDEO.md`: guion minuto a minuto con los comandos exactos.
+
+**Qué falló**
+
+Nada nuevo: las diez pruebas adversariales pasaron en la primera ejecución completa. Tiene
+sentido — nueve de las diez prueban comportamientos que ya habían sido corregidos en los
+hitos anteriores, casi siempre a raíz de una falla real. La única que nunca había fallado
+es A5 (unidad sin telemetría), porque esa distinción se diseñó desde el principio con la
+lección del Módulo 3.
+
+**Qué aprendí**
+
+- Escribir el informe obligó a justificar decisiones que había tomado por intuición. La
+  pregunta 4 de producción —*¿qué métricas faltan?*— fue la más incómoda: mido latencia,
+  errores y costo, que son la salud del sistema, pero **no si acierta**. Eso no se arregla
+  con código, necesita realimentación del taller.
+- El riesgo que más me preocupa no es técnico. La fatiga de alertas no rompe nada: el
+  sistema sigue funcionando perfecto mientras el control humano se vuelve decorativo.
+- Documentar las fallas ordenadas mostró un patrón que no había visto: en cuatro de siete
+  la causa raíz era distinta de mi hipótesis, y en todas las encontré probando el caso en
+  el que el sistema **no** debía encontrar nada.
+
+**Evidencia**
+
+`EVIDENCIAS.md` · evidencias 31 y 32.
+
+### Lo que queda, y es solo tuyo
+
+- [ ] Responder las **preguntas de razonamiento** de los seis hitos.
+- [ ] Grabar `C-33_9535_romero.mp4` siguiendo `../GUION_VIDEO.md`.
+- [ ] Exportar `docs/informe.md` a `docs/informe.pdf`.
+- [ ] Pegar el enlace no listado del video en el README y en el informe.

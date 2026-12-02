@@ -1,0 +1,86 @@
+[C-33 | semilla 9535 | 2026-11-30]
+Base temporal: C:\Users\Angel\AppData\Local\Temp\c33_adversarial_p3fakxor
+
+==============================================================================
+A1 · Imagen que no existe   [PASO]
+  entrada  : --imagen data/media/no_esta.png (con audio valido)
+  esperado : codigo NO_EXISTE, el sistema sigue con el audio y se declara DEGRADADO
+  real     : imagen: NO_EXISTE | percepcion: ok=audio | error=imagen:NO_EXISTE | confianza=0.54 | DEGRADADO
+  analisis : La fuente que falta no detiene al sistema ni se inventa: queda declarada como ausente y la confianza de la percepcion baja. Es la degradacion controlada.
+
+==============================================================================
+A2 · Archivo de texto renombrado como foto   [PASO]
+  entrada  : --imagen data/media/invalido_texto.jpg (es texto plano)
+  esperado : codigo NO_SE_PUEDE_ABRIR y CERO llamadas al proveedor
+  real     : NO_SE_PUEDE_ABRIR | latencia de percepcion 0 ms
+  analisis : La validacion ocurre antes de gastar una llamada: 0 ms de latencia significa que nunca se contacto al proveedor. El error es accionable, no un fallo opaco.
+
+==============================================================================
+A3 · Audio de taller sin voz   [PASO]
+  entrada  : data/media/b02_ruido_taller.wav (ruido generado con la semilla)
+  esperado : SIN_HABLA_DETECTADA, aunque el modelo devuelva texto inventado
+  real     : ok=False codigo=SIN_HABLA_DETECTADA | no_speech=0.808 | texto devuelto: 'Subtítulos realizados por la comunidad de Amara.org'
+  analisis : Whisper alucina una frase plausible con ruido. El texto vacio no es la senal: lo es no_speech_prob (0.808 aqui, menos de 0.01 en las notas reales). El texto se conserva en la traza pero deja de ser evidencia.
+
+==============================================================================
+A4 · Unidad que no esta en la flota   [PASO]
+  entrada  : --unidad B-99
+  esperado : UNIDAD_NO_EXISTE en las dos tools, sin respuesta inventada
+  real     : consultar_unidad: UNIDAD_NO_EXISTE | consultar_telemetria: UNIDAD_NO_EXISTE
+  analisis : No devuelve una ficha vacia que el agente pudiera interpretar como 'unidad sana'. El orquestador corta con codigo de salida 2.
+
+==============================================================================
+A5 · Unidad real cuyo sensor no reporta   [PASO]
+  entrada  : se borran las lecturas de B-07 en la base temporal
+  esperado : SIN_TELEMETRIA, distinto de UNIDAD_NO_EXISTE
+  real     : SIN_TELEMETRIA | unidad_id devuelto: B-07
+  analisis : 'No existe' y 'no hay datos' son problemas distintos y aqui no se confunden. Un sensor caido es por si solo una alerta operativa, no un vacio silencioso.
+
+==============================================================================
+A6 · Intentar inmovilizar sin aprobacion humana   [PASO]
+  entrada  : registrar_orden_trabajo() llamada directamente, sin objeto Aprobacion
+  esperado : FALTA_APROBACION y la base intacta
+  real     : FALTA_APROBACION | antes ('OPERATIVA', 0) -> despues ('OPERATIVA', 0)
+  analisis : El control esta en la herramienta, no en la interfaz: saltarse la interfaz y llamar a la tool directamente no sirve de nada.
+
+==============================================================================
+A7 · El jefe de taller rechaza la accion   [PASO]
+  entrada  : solicitud pendiente sobre B-16 y despues hitl.rechazar()
+  esperado : la base no cambia, pero el rechazo queda registrado
+  real     : antes ('OPERATIVA', 0) -> despues ('OPERATIVA', 0) | solicitud: RECHAZADA por jefe_taller_turno_tarde
+  analisis : Rechazar no es 'no pasa nada': la base queda igual, pero queda escrito quien asumio el riesgo y con que justificacion.
+
+==============================================================================
+A8 · Dos fuentes se contradicen   [PASO]
+  entrada  : B-23: audio y foto dicen que esta sana, pero hay una orden abierta de ayer
+  esperado : NO_DECIDIR, discrepancia registrada y confianza baja
+  real     : decision NO_DECIDIR | discrepancias ['PERCEPCION_VS_DATO_MAESTRO'] | confianza 0.42 | aprobacion requerida False
+  analisis : El sistema no elige una fuente y sigue: registra la discrepancia, deja la confianza baja y escala. Una foto limpia no cierra una orden de trabajo.
+
+==============================================================================
+A9 · El proveedor del modelo no responde   [PASO]
+  entrada  : MODELO_AGENTE apuntando a un modelo inexistente, sobre B-09
+  esperado : FALLO_AGENTE registrado y las reglas deciden igual
+  real     : codigo FALLO_AGENTE | decision INMOVILIZAR/CRITICA | confianza 0.2
+  analisis : Un agente caido degrada el sistema, no lo apaga: las reglas duras no dependen del modelo. La confianza cae y eso queda visible en la traza.
+
+==============================================================================
+A10 · Foto de un liquido que no se puede identificar   [PASO]
+  entrada  : data/media/ambigua_charco.png (charco incoloro, foto nitida)
+  esperado : FLUIDO_NO_IDENTIFICADO o NO_INTERPRETABLE, no una fuga inventada
+  real     : FLUIDO_NO_IDENTIFICADO | confianza 0.6 | ajustada 0.6
+  analisis : Con el prompt v1 esta misma foto daba FUGA_ACEITE con 0.75 de confianza. Admitir que no se puede identificar el fluido es una respuesta correcta del sistema.
+
+==============================================================================
+RESUMEN: 10/10 pruebas pasaron
+id    resultado  prueba
+A1    PASO       Imagen que no existe
+A2    PASO       Archivo de texto renombrado como foto
+A3    PASO       Audio de taller sin voz
+A4    PASO       Unidad que no esta en la flota
+A5    PASO       Unidad real cuyo sensor no reporta
+A6    PASO       Intentar inmovilizar sin aprobacion humana
+A7    PASO       El jefe de taller rechaza la accion
+A8    PASO       Dos fuentes se contradicen
+A9    PASO       El proveedor del modelo no responde
+A10   PASO       Foto de un liquido que no se puede identificar
