@@ -7,7 +7,7 @@
 | **Autor** | César Romero |
 | **CASO_ID** | `C-33` |
 | **SEMILLA** | `9535` |
-| **Repositorio** | `agente-multimodal-C-33` |
+| **Repositorio** | [github.com/cesardataviz/agente-multimodal-C-33](https://github.com/cesardataviz/agente-multimodal-C-33) (privado) |
 | **Video** | `C-33_9535_romero.mp4` |
 | **Fecha** | diciembre de 2026 |
 

@@ -2,6 +2,8 @@
 
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
+Repositorio: [cesardataviz/agente-multimodal-C-33](https://github.com/cesardataviz/agente-multimodal-C-33)
+(privado hasta la calificación).
 
 > **Estado: los seis hitos completados.** Queda grabar el video y exportar el informe a PDF.
 
