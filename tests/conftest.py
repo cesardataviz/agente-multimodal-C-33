@@ -36,3 +36,24 @@ def bd_temporal(tmp_path, monkeypatch) -> Path:
 @pytest.fixture
 def escenario():
     return construir_escenario()
+
+
+@pytest.fixture
+def entorno_hitl(tmp_path, monkeypatch, bd_temporal):
+    """Aisla las trazas, el archivo de solicitudes y la memoria en una carpeta temporal.
+
+    Sin esto las pruebas escribirian en las trazas reales, que son evidencia de la entrega.
+    """
+    import hitl
+    import memoria
+    import observabilidad
+
+    trazas = tmp_path / "ejecuciones.jsonl"
+    solicitudes = tmp_path / "hitl.jsonl"
+    expediente = tmp_path / "memoria.jsonl"
+
+    monkeypatch.setattr(config_caso, "TRAZAS_JSONL", trazas)
+    monkeypatch.setattr(hitl, "ARCHIVO_HITL", solicitudes)
+    monkeypatch.setattr(memoria, "ARCHIVO_MEMORIA", expediente)
+    assert observabilidad  # se importa para que el monkeypatch de config_caso aplique
+    return {"trazas": trazas, "solicitudes": solicitudes, "memoria": expediente, "bd": bd_temporal}

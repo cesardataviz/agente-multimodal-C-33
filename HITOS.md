@@ -9,8 +9,8 @@ El plan completo está en `../PLAN_C-33.md`.
 | 2 | Percepción: audio (STT) e imagen (visión) | ✅ completado |
 | 3 | Datos y tools (consulta + acción persistente) | ✅ completado |
 | 4 | Agente multimodal, memoria y contradicción | ✅ completado |
-| 5 | Human in the Loop y observabilidad | ⬜ siguiente |
-| 6 | Robustez, informe y video | ⬜ |
+| 5 | Human in the Loop y observabilidad | ✅ completado |
+| 6 | Robustez, informe y video | ⬜ siguiente |
 
 ---
 
@@ -362,4 +362,81 @@ no como intuición) y D17 (la memoria como archivo propio con ventana, no como h
    ⬅ *pendiente*
 5. **Si el modelo no responde, el sistema decide igual con las reglas. ¿En qué casos eso
    es suficiente y en cuáles no?**
+   ⬅ *pendiente*
+
+---
+
+## Hito 5 · Human in the Loop y observabilidad — ✅ completado (2026-12-01)
+
+**Qué se construyó**
+
+- `hitl.py`: la pausa real. Cuando la decisión es `INMOVILIZAR`, el orquestador **no
+  escribe nada**: deja una solicitud en `data/hitl.jsonl` con todo lo necesario para
+  ejecutarla después, y termina. La decisión llega desde **otro proceso**, con el mismo
+  `run_id`, posiblemente horas más tarde. Es el equivalente al checkpoint del Módulo 3.
+- Las tres ramas, cada una demostrada contra la base: **aprobar** crea la orden y pasa la
+  unidad a `INMOVILIZADA`; **rechazar** no escribe nada y registra quién asumió el riesgo;
+  **timeout** aplica la decisión por defecto segura, `RETENIDA_PREVENTIVA`.
+- `observabilidad.py`: una línea JSON por evento en `trazas/ejecuciones.jsonl`, con el
+  mínimo que pide el enunciado y algo más — latencia total y por etapa (STT, visión, cada
+  tool, agente), tools con sus argumentos y su resultado, errores, resultado del HITL,
+  tokens, costo estimado y `run_id` en todos los eventos.
+- `metricas.py`: p50/p95 por etapa, tasa de error por etapa y por tool, aciertos de caché,
+  reparto de decisiones, cuántas veces la política endureció la propuesta del agente,
+  discrepancias detectadas, tasa de aprobación, espera del humano y costo por ejecución.
+- 19 pruebas nuevas (60 en total), con las trazas, las solicitudes y la memoria aisladas en
+  una carpeta temporal para no ensuciar la evidencia real.
+
+**Por qué el HITL está donde está**
+
+El control ya vivía en la tool desde el Hito 3 (sin `Aprobacion` no escribe). Este hito
+añade lo que faltaba: **dónde se interrumpe el flujo** y **qué pasa si nadie contesta**.
+Que la aprobación llegue desde otro proceso no es un detalle de implementación: es lo que
+hace que la pausa sea real y no un `input()` esperando en la misma terminal.
+
+**Qué falló**
+
+- Las métricas contaban **tres solicitudes pendientes** cuando las tres estaban resueltas:
+  sumaba los eventos `SOLICITADA` en vez de mirar el último evento de cada `run_id`. El
+  archivo es append-only, así que cada solicitud deja dos líneas o más. Corregido y con una
+  prueba que lo fija (`test_el_estado_del_hitl_es_el_ultimo_evento`).
+
+**Qué aprendí**
+
+- Un registro append-only obliga a pensar cómo se lee: el estado no es la suma de los
+  eventos, es el último de cada identificador. Gané trazabilidad del *momento* de cada
+  decisión y, a cambio, toda lectura tiene que reducir por `run_id`.
+- La decisión por defecto no es "no hacer nada". No responder tiene que significar algo, y
+  ese algo debe proteger lo más caro: aquí, que el bus no salga.
+- Las métricas tienen que decir algo que yo no sepa ya. El p95 por etapa muestra que el
+  agente domina la latencia (≈27 s de ≈27 s totales) y que la caché de percepción deja las
+  dos etapas de percepción en milisegundos. Lo que haría en producción es atacar esa etapa.
+
+**Qué decisión cambió**
+
+D18 (el timeout retiene con registro, en vez de dejar la unidad sin rastro como decía el
+plan), D19 (trazas append-only con eventos unidos por `run_id`) y D20 (el timeout no cuenta
+como decisión humana en la tasa de aprobación).
+
+**Evidencia**
+
+`EVIDENCIAS.md` · evidencias 25 a 30.
+
+### Preguntas de razonamiento del Hito 5
+
+> Responder con mis palabras antes de pasar al Hito 6.
+
+1. **¿Por qué la aprobación llega desde otro proceso y no con un `input()` en la misma
+   ejecución? ¿Qué se gana y qué se complica?**
+   ⬅ *pendiente*
+2. **Si nadie responde, ¿por qué `RETENIDA_PREVENTIVA` y no `INMOVILIZADA`? ¿Qué distingue
+   una de la otra para el taller?**
+   ⬅ *pendiente*
+3. **Mirando las métricas: ¿qué etapa atacaría primero para que el mecánico espere menos, y
+   qué riesgo tendría ese cambio?**
+   ⬅ *pendiente*
+4. **¿Qué diagnosticaría con estas trazas si mañana el sistema empieza a inmovilizar el
+   doble de unidades?**
+   ⬅ *pendiente*
+5. **¿Qué información de las trazas no debería salir nunca del taller?**
    ⬅ *pendiente*

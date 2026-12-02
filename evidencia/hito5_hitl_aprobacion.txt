@@ -1,0 +1,75 @@
+=== RAMA 1 · EL JEFE DE TALLER APRUEBA ===
+
+--- 1. El orquestador se detiene y no escribe nada ---
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad CRITICA | confianza 0.846 | tipo de falla SOBRECALENTAMIENTO
+  motivos:
+    - el agente propone INMOVILIZAR con severidad CRITICA (confianza 0.87)
+    - R2 · telemetria fuera de umbral (1, magnitud maxima GRAVE): temperatura 104.1 C > critica 98.0 C (se pasa por 6.1 C: GRAVE)
+    - R3 · dos fuentes independientes coinciden: la foto muestra FUGA_REFRIGERANTE (confianza ajustada 0.85) y la telemetria esta en alerta
+
+  mensaje para el mecanico (se leera por TTS):
+    "Coincide el reporte: telemetría 104°C, vapor y charco verde bajo la máquina. Recomiendo inmovilizar la B-14 y no enviarla a Ica hasta revisar y reparar la fuga y la causa del sobrecalentamiento. Comprueba nivel de refrigerante, busca el punto de goteo en la zona trasera, toma fotos adicionales y espera instrucciones del jefe."
+
+  run_id h5-b14 | instrucciones agente-v2 | fuentes: audio, imagen, telemetria, dato_maestro
+
+LATENCIAS POR ETAPA
+  STT                        1 ms
+  VISION                     3 ms
+  tool unidad                1 ms
+  tool telemetria            0 ms
+  AGENTE                 22309 ms
+  tokens 2287 entrada / 1629 salida | costo estimado 0.00383 USD
+  total                  22314 ms
+
+  traza escrita en E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\trazas\ejecuciones.jsonl (run_id h5-b14)
+
+==============================================================================
+PAUSA · ESTA ACCION NECESITA LA APROBACION DEL JEFE DE TALLER
+==============================================================================
+Inmovilizar la B-14 deja sin cubrir R-05 Lima-Ica con 38 pasajeros programados. El sistema NO escribio nada.
+
+La decision se toma desde otro proceso, con este run_id:
+
+  uv run python hitl.py ver h5-b14
+  uv run python hitl.py aprobar h5-b14 --quien jefe_taller_turno_manana
+  uv run python hitl.py rechazar h5-b14 --quien jefe_taller_turno_manana \
+      --comentario "por que asume el riesgo"
+
+Si nadie responde antes de 2026-12-01T06:29:00 (+15 min), `hitl.py vencer` aplica la decision por defecto
+segura: la unidad pasa a RETENIDA_PREVENTIVA y NO sale a ruta.
+
+--- 2. Estado de la base ANTES de la aprobacion ---
+   unidad B-14: OPERATIVA
+   ordenes del agente: 0
+
+--- 3. Lo que ve el jefe de taller (otro proceso) ---
+[C-33 | semilla 9535 | 2026-11-30]
+
+1 solicitud(es) esperando al jefe de taller:
+
+SOLICITUD h5-b14 | unidad B-14 | 2026-12-01T06:14:00 (vence 2026-12-01T06:29:00)
+  accion propuesta : INMOVILIZAR / severidad CRITICA (confianza 0.846)
+  tipo de falla    : SOBRECALENTAMIENTO
+  hoy              : R-05 Lima-Ica, 38 pasajeros, criticidad MEDIA
+  inferencia       : La telemetría muestra sobretemperatura grave (104.1 °C) y hay evidencia visual y testimonial de fuga de refrigerante verde bajo la parte trasera; hay riesgo inmediato de pérdida de refrigerante y sobrecalentamiento durante la ruta.
+  motivos:
+    - el agente propone INMOVILIZAR con severidad CRITICA (confianza 0.87)
+    - R2 · telemetria fuera de umbral (1, magnitud maxima GRAVE): temperatura 104.1 C > critica 98.0 C (se pasa por 6.1 C: GRAVE)
+    - R3 · dos fuentes independientes coinciden: la foto muestra FUGA_REFRIGERANTE (confianza ajustada 0.85) y la telemetria esta en alerta
+  si nadie responde antes de 2026-12-01T06:29:00: la unidad pasa a RETENIDA_PREVENTIVA (no sale a ruta)
+
+--- 4. Aprueba ---
+[C-33 | semilla 9535 | 2026-11-30]
+
+APROBADA por jefe_taller_turno_manana
+  orden OT-B-14-A1 creada y unidad B-14 de OPERATIVA a INMOVILIZADA
+  orden OT-B-14-A1 | unidad B-14 OPERATIVA -> INMOVILIZADA
+
+--- 5. Estado de la base DESPUES ---
+   unidad B-14: INMOVILIZADA
+   orden: ('OT-B-14-A1', 'SOBRECALENTAMIENTO', 'AGENTE', 'h5-b14')
+   detalle: [CRITICA] La telemetría muestra sobretemperatura grave (104.1 °C) y hay evidencia visual y testimonial de fuga de refrigerante verde bajo la parte trasera; hay 
+
+--- 6. Aprobar otra vez no duplica nada ---
+No se aprobo: la solicitud ya estaba APROBADA (por jefe_taller_turno_manana)

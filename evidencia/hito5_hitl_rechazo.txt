@@ -1,0 +1,31 @@
+=== RAMA 2 · EL JEFE DE TALLER RECHAZA ===
+
+--- 1. El sistema propone inmovilizar la B-09 (orden de frenos abierta) ---
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad CRITICA | confianza 0.5 | tipo de falla FRENOS
+  motivos:
+    - el agente propone INMOVILIZAR con severidad CRITICA (confianza 0.5)
+    - R1 · orden OT-B-09-2 de FRENOS abierta hace 13 dias; el catalogo la marca inmoviliza_siempre: la unidad no sale, lo diga quien lo diga
+    - R2 · telemetria fuera de umbral (2, magnitud maxima CLARA): temperatura 106.3 C > critica 105.0 C (se pasa por 1.3 C: MARGINAL); vibracion 6.6 mm/s > maxima 5.5 mm/s (se pasa por 1.1 mm/s: CLARA)
+
+  mensaje para el mecanico (se leera por TTS):
+    "No liberar la unidad. Hay una OT abierta de frenos (CRÍTICA) y la telemetría confirma temperatura y vibración fuera de rango; inmovilice la B-09 y espere la orden del jefe. Anote lo que observó en la OT (hora, olor, vibración) para referencia del taller."
+
+  run_id h5-b09 | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+--- 2. El jefe de taller rechaza y asume el riesgo ---
+[C-33 | semilla 9535 | 2026-11-30]
+
+RECHAZADA por jefe_taller_turno_manana: revise los frenos ayer, la orden quedo sin cerrar por un error administrativo
+  No se escribio nada en la base: la unidad queda como estaba.
+  Queda registrado quien asumio el riesgo, en las trazas y en la memoria.
+
+--- 3. La base no cambio ---
+   unidad B-09: EN_OBSERVACION (sigue como estaba)
+   ordenes del agente en B-09: 0
+
+--- 4. Pero queda registrado quien asumio el riesgo ---
+   {"tipo": "hitl", "run_id": "h5-b09", "caso_id": "C-33", "semilla": 9535, "momento": "2026-12-01T06:25:00", "unidad_id": "B-09", "estado": "SOLICITADA", "quien": "", "comentario": "", "espera_min": null, "accion": "INMOVILIZAR", "orden_id": null, "estado_unidad": null, "efecto": null}
+   {"tipo": "hitl", "run_id": "h5-b09", "caso_id": "C-33", "semilla": 9535, "momento": "2026-12-01T06:33:00", "unidad_id": "B-09", "estado": "RECHAZADA", "quien": "jefe_taller_turno_manana", "comentario": "revise los frenos ayer, la orden quedo sin cerrar por un error administrativo", "espera_min": 8.0, "accion": "INMOVILIZAR", "orden_id": null, "estado_unidad": null, "efecto": "no se escribio nada en la base"}
+
+   y en el expediente de la unidad:
+    B-09 INMOVILIZAR -> decision humana: RECHAZADA

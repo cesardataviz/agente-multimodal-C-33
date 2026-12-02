@@ -1,0 +1,26 @@
+=== RAMA 3 · NADIE RESPONDE: DECISION POR DEFECTO SEGURA ===
+
+--- 1. El sistema propone inmovilizar la B-18 a las 06:40 ---
+DECISION DEL SISTEMA (determinista, auditable)
+  >>> INMOVILIZAR / severidad CRITICA | confianza 0.547 | tipo de falla FRENOS
+  motivos:
+    - el agente propone INMOVILIZAR con severidad CRITICA (confianza 0.55)
+    - R1 · orden OT-B-18-1 de FRENOS abierta hace 16 dias; el catalogo la marca inmoviliza_siempre: la unidad no sale, lo diga quien lo diga
+    - R2 · telemetria fuera de umbral (2, magnitud maxima MARGINAL): temperatura 98.8 C > critica 98.0 C (se pasa por 0.8 C: MARGINAL); vibracion 4.9 mm/s > maxima 4.5 mm/s (se pasa por 0.4 mm/s: MARGINAL)
+
+  mensaje para el mecanico (se leera por TTS):
+    "No autorices salida. Hay una OT de frenos CRÍTICA abierta y la telemetría muestra temperatura y vibración marginales; deja la unidad en observación y avisa al jefe de taller para coordinar la revisión de frenos y del motor antes de cualquier salida."
+
+  run_id h5-b18 | instrucciones agente-v2 | fuentes: audio, telemetria, dato_maestro | ausentes: imagen
+--- 2. A los 10 minutos todavia no vence (el plazo son 15) ---
+Ninguna solicitud vencida.
+
+--- 3. A los 20 minutos, sin respuesta humana ---
+1 solicitud(es) vencida(s), decision por defecto aplicada:
+  h5-b18 B-18: orden OT-B-18-A1 creada y unidad B-18 de EN_OBSERVACION a RETENIDA_PREVENTIVA
+
+--- 4. La unidad NO sale a ruta, pero el estado distingue quien decidio ---
+   unidad B-18: RETENIDA_PREVENTIVA
+   (RETENIDA_PREVENTIVA = nadie contesto; INMOVILIZADA = el jefe de taller decidio)
+   orden: ('OT-B-18-A1', 'AGENTE', 'h5-b18')
+   detalle: in: retencion preventiva aplicada por la politica por defecto | aprobada por politica_por_defecto el 2026-12-01T07:00:00

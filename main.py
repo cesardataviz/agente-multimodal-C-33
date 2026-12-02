@@ -27,8 +27,10 @@ import uuid
 from datetime import datetime
 
 import config_caso
+import hitl
 from agente import analizar
 from config_caso import CASO_ID, SEMILLA, encabezado_ejecucion
+from observabilidad import construir_traza, escribir
 from percepcion import percibir
 from tools import consultar_telemetria, consultar_unidad
 
@@ -224,6 +226,9 @@ def main() -> int:
     percepcion = percibir(audio=args.audio, imagen=args.imagen, usar_cache=not args.sin_cache)
     mostrar_percepcion(percepcion)
 
+    run_id = args.run_id or f"run-{uuid.uuid4().hex[:8]}"
+    momento = args.momento or datetime.now().isoformat(timespec="seconds")
+
     informe = None
     if not args.sin_agente:
         informe, _ = analizar(
@@ -231,11 +236,15 @@ def main() -> int:
             percepcion,
             telemetria,
             ficha,
-            run_id=args.run_id or f"run-{uuid.uuid4().hex[:8]}",
-            momento=args.momento or datetime.now().isoformat(timespec="seconds"),
+            run_id=run_id,
+            momento=momento,
             usar_memoria=not args.sin_memoria,
         )
         mostrar_informe(informe)
+
+    # La traza se escribe SIEMPRE, haya habido agente o no, y aunque algo haya fallado.
+    traza = construir_traza(run_id, unidad_id, momento, percepcion, ficha, telemetria, informe)
+    escribir(traza)
 
     print("\nLATENCIAS POR ETAPA")
     if percepcion.audio:
@@ -254,12 +263,33 @@ def main() -> int:
         )
     print(f"  total                 {total:>6} ms")
 
+    print(f"\n  traza escrita en {config_caso.TRAZAS_JSONL} (run_id {run_id})")
+
+    # --- AQUI SE INTERRUMPE EL FLUJO ---------------------------------------
     if informe and informe.decision.requiere_aprobacion:
+        solicitud = hitl.solicitar(informe, ficha)
+        print("\n" + "=" * 78)
+        print("PAUSA · ESTA ACCION NECESITA LA APROBACION DEL JEFE DE TALLER")
+        print("=" * 78)
         print(
-            "\nPENDIENTE DE APROBACION: la accion propuesta inmoviliza una unidad con ruta\n"
-            "asignada. La tool `registrar_orden_trabajo` se niega a escribir sin la\n"
-            "aprobacion del jefe de taller. Ese flujo (aprobar, rechazar, timeout seguro) es\n"
-            "el Hito 5; hoy la ejecucion termina aqui sin tocar la base."
+            f"Inmovilizar la {unidad_id} deja sin cubrir {solicitud.ruta} con "
+            f"{solicitud.pasajeros} pasajeros programados. El sistema NO escribio nada."
+        )
+        print(f"\nLa decision se toma desde otro proceso, con este run_id:\n")
+        print(f"  uv run python hitl.py ver {run_id}")
+        print(f"  uv run python hitl.py aprobar {run_id} --quien jefe_taller_turno_manana")
+        print(f"  uv run python hitl.py rechazar {run_id} --quien jefe_taller_turno_manana \\")
+        print(f"      --comentario \"por que asume el riesgo\"")
+        print(
+            f"\nSi nadie responde antes de {solicitud.vencimiento} "
+            f"(+{hitl.TIMEOUT_MIN} min), `hitl.py vencer` aplica la decision por defecto\n"
+            f"segura: la unidad pasa a {hitl.ESTADO_POR_DEFECTO} y NO sale a ruta."
+        )
+    elif informe and informe.decision.accion == "NO_DECIDIR":
+        print(
+            "\nESCALADO SIN ACCION: no hay nada que aprobar porque el sistema no propone\n"
+            "ninguna accion. La discrepancia queda registrada en la traza para que una\n"
+            "persona la revise."
         )
     return 0
 

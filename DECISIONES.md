@@ -140,3 +140,27 @@ justificación · riesgo**. Se van agregando a medida que se construye; no se es
 - **Decisión:** (b), con ventana de 24 h y a lo sumo tres interacciones inyectadas en el prompt.
 - **Justificación:** la memoria es estado de la aplicación, no dato del negocio: mezclarla con `flota.db` la haría desaparecer cada vez que se reconstruye el escenario. Un archivo aparte se puede leer, borrar y, sobre todo, **apagar** para comprobar que de verdad cambia la decisión (`--sin-memoria`). (c) crecería sin límite, costaría tokens y metería ruido: un reporte de hace tres semanas no dice nada del estado de hoy.
 - **Riesgo:** la ventana de 24 h es arbitraria. Un problema que reaparece cada tres días no se detecta como reincidencia; haría falta una segunda ventana, más larga, para patrones crónicos.
+
+## D18 · El timeout retiene con registro, no en silencio
+
+- **Problema:** el plan decía que al vencer el plazo la unidad quedaría retenida "sin orden creada". Al implementarlo no se sostiene: si no se escribe nada, nada impide que la unidad salga, y nadie sabe por qué está retenida.
+- **Alternativas:** (a) no escribir nada y confiar en que alguien mire las solicitudes pendientes; (b) inmovilizar igual que si lo hubiera aprobado una persona; (c) crear la orden y pasar la unidad a `RETENIDA_PREVENTIVA`, un estado distinto de `INMOVILIZADA`.
+- **Decisión:** (c), con la orden registrando que la aplicó `politica_por_defecto` tras el timeout.
+- **Justificación:** no responder tiene que significar algo, y ese algo debe proteger lo más caro: que el bus no salga. Pero tampoco puede confundirse con una decisión humana, por eso el estado es distinto: `RETENIDA_PREVENTIVA` dice "nadie contestó" e `INMOVILIZADA` dice "el jefe de taller decidió". La diferencia importa para el turno siguiente, que ve de inmediato cuál de las dos cosas pasó.
+- **Riesgo:** un turno con mucha carga puede acumular retenciones automáticas y paralizar más unidades de las necesarias. La mitigación real no es técnica: es que el plazo (15 min, configurable en `.env`) se ajuste a cómo trabaja el taller.
+
+## D19 · Trazas append-only, unidas por `run_id`
+
+- **Problema:** el resultado del HITL llega minutos u horas después de la ejecución. ¿Se actualiza la línea original o se agrega otra?
+- **Alternativas:** (a) reescribir la línea de la ejecución cuando llega la respuesta; (b) una base de datos con una fila por ejecución que se actualiza; (c) append-only, con un evento aparte que comparte el `run_id`.
+- **Decisión:** (c).
+- **Justificación:** lo que se quiere auditar no es solo *qué* se decidió, sino *cuándo* se decidió cada cosa — cuánto esperó la unidad, si el jefe de taller respondió antes del plazo. Reescribir la línea borraría exactamente eso. Además, un archivo que solo crece no se corrompe a medio camino y se puede copiar mientras el sistema corre.
+- **Riesgo:** toda lectura debe reducir por `run_id` quedándose con el último evento, y olvidarlo produce errores silenciosos. Ya me pasó: las métricas informaban tres solicitudes pendientes cuando las tres estaban resueltas. Hay una prueba que lo fija.
+
+## D20 · El timeout no cuenta como decisión humana en la tasa de aprobación
+
+- **Problema:** ¿cómo se calcula la "tasa de aprobación" cuando una de las ramas es que nadie contestó?
+- **Alternativas:** (a) aprobadas sobre el total de solicitudes; (b) aprobadas sobre aprobadas más rechazadas, dejando el timeout fuera.
+- **Decisión:** (b), y el número de timeouts se informa por separado.
+- **Justificación:** la tasa de aprobación responde a "¿el jefe de taller le cree al agente?". Un timeout no dice nada sobre eso: dice que nadie miró. Meterlo en el denominador haría bajar la tasa cuando el problema es de atención, no de calidad de las propuestas. Son dos métricas distintas y hay que poder leerlas por separado.
+- **Riesgo:** una tasa de aprobación alta puede convivir con muchos timeouts y dar una impresión falsa de que el sistema funciona bien. Por eso el resumen imprime siempre las tres ramas juntas.

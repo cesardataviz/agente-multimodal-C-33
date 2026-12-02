@@ -144,3 +144,34 @@ se regeneran con el comando indicado.
 - **Archivo:** [evidencia/hito4_tests.txt](evidencia/hito4_tests.txt)
 - **Comando:** `uv run pytest tests/ -v`
 - **Qué prueba:** 41 pruebas en verde, sin llamar a ningún proveedor. Cubren cada regla, los cuatro detectores de contradicción, que una propuesta dura del modelo no resuelva una contradicción, que una discrepancia no ablande una regla dura, y la ventana de la memoria.
+
+---
+
+## Hito 5 · Human in the Loop y observabilidad
+
+### Evidencia 25 · Rama 1 · el jefe de taller aprueba
+- **Archivo:** [evidencia/hito5_hitl_aprobacion.txt](evidencia/hito5_hitl_aprobacion.txt)
+- **Qué prueba:** el orquestador decide `INMOVILIZAR` y se detiene: consulta SQL antes de la aprobación → unidad `OPERATIVA`, cero órdenes del agente. El jefe de taller ve la solicitud **desde otro proceso** (`hitl.py pendientes`) con los motivos concretos, aprueba, y recién entonces aparece `OT-B-14-A1` y la unidad pasa a `INMOVILIZADA`. Aprobar una segunda vez no duplica nada.
+
+### Evidencia 26 · Rama 2 · el jefe de taller rechaza
+- **Archivo:** [evidencia/hito5_hitl_rechazo.txt](evidencia/hito5_hitl_rechazo.txt)
+- **Qué prueba:** B-09 queda exactamente como estaba (`EN_OBSERVACION`, cero órdenes del agente), pero el rechazo **sí deja rastro**: el evento de traza guarda quién rechazó, cuándo, cuántos minutos esperó y con qué justificación, y el expediente de la unidad queda anotado con `decision_humana: RECHAZADA`.
+
+### Evidencia 27 · Rama 3 · nadie responde
+- **Archivo:** [evidencia/hito5_hitl_timeout.txt](evidencia/hito5_hitl_timeout.txt)
+- **Qué prueba:** a los 10 minutos la solicitud todavía no vence; a los 20, la política por defecto se aplica sola. La unidad **no sale a ruta**: pasa a `RETENIDA_PREVENTIVA`, un estado distinto de `INMOVILIZADA` que deja claro que nadie decidió, y la orden registra que la aplicó `politica_por_defecto` tras el timeout.
+
+### Evidencia 28 · Trazas de ejecución
+- **Archivos:** [evidencia/hito5_trazas.txt](evidencia/hito5_trazas.txt) · [evidencia/hito5_ejecuciones.jsonl](evidencia/hito5_ejecuciones.jsonl) (copia del archivo que genera el sistema)
+- **Comando:** `uv run python observabilidad.py`
+- **Qué prueba:** nueve eventos — tres ejecuciones y sus seis eventos de HITL — unidos por `run_id`. La traza completa del caso base muestra latencia total y por etapa, las dos tools con sus argumentos y su resultado, las fuentes disponibles y ausentes, la transcripción, el tipo de evidencia visual, la propuesta del agente frente a la decisión final, los tokens y el costo.
+
+### Evidencia 29 · Métricas agregadas
+- **Archivo:** [evidencia/hito5_metricas.txt](evidencia/hito5_metricas.txt)
+- **Comando:** `uv run python metricas.py`
+- **Qué prueba:** p50/p95 total y por etapa, aciertos de caché contados aparte para no falsear el p95, tasa de error, reparto de decisiones, tasa de aprobación (50 %: una aprobada y una rechazada, el timeout no cuenta como decisión humana), espera del humano y costo por ejecución. El dato operativo que sale de ahí: **el agente se lleva casi toda la latencia** (≈27 s de ≈27 s), porque la percepción viene de caché.
+
+### Evidencia 30 · Pruebas del HITL y de las métricas
+- **Archivo:** [evidencia/hito5_tests.txt](evidencia/hito5_tests.txt)
+- **Comando:** `uv run pytest tests/ -v`
+- **Qué prueba:** 60 pruebas en verde. Las 19 nuevas comprueban que la solicitud no escribe en la base, que la solicitud guarda lo necesario para ejecutarse desde otro proceso, que el rechazo no deja rastro en la base pero sí en la traza y la memoria, que antes del vencimiento no pasa nada y después la unidad queda retenida y no inmovilizada, y que el estado de una solicitud es su último evento y no la suma de ellos.

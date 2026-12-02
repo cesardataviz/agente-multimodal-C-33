@@ -3,11 +3,11 @@
 Trabajo Final del curso **Agentes de IA Multimodales e Ingeniería de IA** (Data Science
 Research Perú · AI Engineer). Autor: César Romero. Video: `C-33_9535_romero.mp4`.
 
-> **Estado: Hitos 1 a 4 de 6 completados.** El sistema percibe (audio e imagen), consulta
-> telemetría y dato maestro por tool, **combina las cuatro fuentes en una decisión
-> explicada**, detecta contradicciones entre ellas y recuerda lo que ya concluyó sobre cada
-> unidad. Falta el flujo de aprobación del jefe de taller y la observabilidad completa
-> (Hito 5), y la batería de pruebas adversariales, el informe y el video (Hito 6).
+> **Estado: Hitos 1 a 5 de 6 completados.** El sistema percibe (audio e imagen), consulta
+> telemetría y dato maestro por tool, combina las cuatro fuentes en una decisión explicada,
+> detecta contradicciones, recuerda lo que ya concluyó sobre cada unidad, **se detiene a
+> pedir aprobación antes de inmovilizar** y deja traza de todo. Falta la batería de pruebas
+> adversariales, el informe y el video (Hito 6).
 
 ## El problema
 
@@ -78,7 +78,7 @@ reconstruirla en cada ejecución borraría la evidencia del efecto persistente.
 ## Prueba principal
 
 ```bash
-uv run pytest tests/ -q        # 41 pruebas, sin API
+uv run pytest tests/ -q        # 60 pruebas, sin API
 uv run python smoke_test.py
 ```
 
@@ -170,6 +170,9 @@ agente/
   politica.py          reglas deterministas, discrepancias y cierres a NO_DECIDIR
   agente.py            arma el contexto, llama al modelo y aplica la política
 memoria.py             expediente por unidad, con ventana de 24 h
+hitl.py                la pausa: solicitar, aprobar, rechazar, timeout seguro
+observabilidad.py      una línea JSON por evento, unidas por run_id
+metricas.py            p95, tasas de error y de aprobación, costo
 demo_tools.py          recorrido por las tools, con el efecto persistente verificado
 generar_media.py       material de prueba sintético (voz, fotos, archivos inválidos)
 smoke_test.py          prueba mínima sin API; blinda los valores de la semilla
@@ -197,6 +200,40 @@ HITOS.md · EVIDENCIAS.md · DECISIONES.md · USO_IA.md
 - [EVIDENCIAS.md](EVIDENCIAS.md) — índice de evidencias con su archivo.
 - [USO_IA.md](USO_IA.md) — declaración de uso de herramientas de IA.
 - [docs/clasificacion_reportes.md](docs/clasificacion_reportes.md) — los 10 reportes del escenario y qué fuente resuelve cada uno.
+
+## Human in the Loop
+
+Cuando la decisión es `INMOVILIZAR`, el orquestador **no escribe nada**: deja una solicitud
+pendiente y termina. La decisión la toma una persona desde otro proceso, con el mismo
+`run_id`, cuando pueda.
+
+```bash
+uv run python hitl.py pendientes
+uv run python hitl.py ver <run_id>
+uv run python hitl.py aprobar <run_id> --quien jefe_taller_turno_manana
+uv run python hitl.py rechazar <run_id> --quien jefe_taller_turno_manana --comentario "..."
+uv run python hitl.py vencer        # aplica la decisión por defecto a las vencidas
+```
+
+| Rama | Qué pasa en la base | Qué queda registrado |
+|---|---|---|
+| **Aprobada** | se crea la orden y la unidad pasa a `INMOVILIZADA` | quién aprobó, cuándo y cuánto esperó |
+| **Rechazada** | **nada** | quién asumió el riesgo y con qué justificación |
+| **Timeout** | la unidad pasa a `RETENIDA_PREVENTIVA` | que la aplicó `politica_por_defecto`, no una persona |
+
+No responder no puede significar que el bus salga. Por eso el valor por defecto retiene; y
+usa un estado distinto de `INMOVILIZADA` para que el turno siguiente sepa que nadie decidió.
+
+## Observabilidad
+
+Cada ejecución escribe una línea JSON en `trazas/ejecuciones.jsonl` con `run_id`, latencia
+total y por etapa, las tools con sus argumentos y su resultado, errores, tokens y costo. El
+resultado del HITL llega después como un evento aparte con el mismo `run_id`.
+
+```bash
+uv run python observabilidad.py   # últimos eventos, en una línea cada uno
+uv run python metricas.py         # p95 por etapa, tasas de error y de aprobación, costo
+```
 
 ## Datos y seguridad
 

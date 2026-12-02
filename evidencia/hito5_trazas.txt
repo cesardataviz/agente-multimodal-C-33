@@ -1,0 +1,88 @@
+[C-33 | semilla 9535 | 2026-11-30]
+9 eventos en E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\trazas\ejecuciones.jsonl
+
+  2026-12-01T06:14:00 ejecucion h5-b14         B-14   INMOVILIZAR   22314 ms 
+  2026-12-01T06:14:00 HITL      h5-b14         B-14   SOLICITADA 
+  2026-12-01T06:21:00 HITL      h5-b14         B-14   APROBADA   jefe_taller_turno_manana
+  2026-12-01T06:25:00 ejecucion h5-b09         B-09   INMOVILIZAR   45112 ms 
+  2026-12-01T06:25:00 HITL      h5-b09         B-09   SOLICITADA 
+  2026-12-01T06:33:00 HITL      h5-b09         B-09   RECHAZADA  jefe_taller_turno_manana
+  2026-12-01T06:40:00 ejecucion h5-b18         B-18   INMOVILIZAR   21408 ms 
+  2026-12-01T06:40:00 HITL      h5-b18         B-18   SOLICITADA 
+  2026-12-01T07:00:00 HITL      h5-b18         B-18   TIMEOUT    politica_por_defecto
+
+UNA TRAZA DE EJECUCION COMPLETA (la del caso base):
+
+{
+  "tipo": "ejecucion",
+  "run_id": "h5-b14",
+  "caso_id": "C-33",
+  "semilla": 9535,
+  "momento": "2026-12-01T06:14:00",
+  "unidad_id": "B-14",
+  "etapas": [
+    {
+      "nombre": "stt",
+      "latencia_ms": 1,
+      "ok": true,
+      "detalle": null,
+      "desde_cache": true
+    },
+    {
+      "nombre": "vision",
+      "latencia_ms": 3,
+      "ok": true,
+      "detalle": null,
+      "desde_cache": true
+    },
+    {
+      "nombre": "agente",
+      "latencia_ms": 22309,
+      "ok": true,
+      "detalle": null,
+      "desde_cache": false
+    }
+  ],
+  "tools": [
+    {
+      "tool": "consultar_unidad",
+      "argumentos": {
+        "unidad_id": "B-14"
+      },
+      "ok": true,
+      "codigo_error": null,
+      "latencia_ms": 1,
+      "resultado": "estado OPERATIVA, 0 ordenes abiertas"
+    },
+    {
+      "tool": "consultar_telemetria",
+      "argumentos": {
+        "unidad_id": "B-14"
+      },
+      "ok": true,
+      "codigo_error": null,
+      "latencia_ms": 0,
+      "resultado": "magnitud GRAVE"
+    }
+  ],
+  "fuentes_ok": [
+    "audio",
+    "imagen"
+  ],
+  "fuentes_ausentes": [],
+  "percepcion_degradada": false,
+  "transcripcion": "Jefe, soy Quispe del patio. La B-14 marcó temperatura alta en la subida y voto vapor por el radiador. Le tomé foto a la mancha que dejó en el piso. Se ve clarito, como verdoso. Está programada para ICA a las 6. ¿Qué hago? ¿La mando o la paro?",
+  "tipo_evidencia_visual": "FUGA_REFRIGERANTE",
+  "accion_propuesta": "INMOVILIZAR",
+  "accion_final": "INMOVILIZAR",
+  "severidad": "CRITICA",
+  "confianza": 0.846,
+  "discrepancias": [],
+  "requiere_aprobacion": true,
+  "version_instrucciones": "agente-v2",
+  "tokens_entrada": 2287,
+  "tokens_salida": 1629,
+  "costo_usd": 0.00383,
+  "latencia_total_ms": 22314,
+  "errores": []
+}

@@ -1,0 +1,31 @@
+[C-33 | semilla 9535 | 2026-11-30]
+
+3 ejecuciones registradas en E:\AI Engineer\proyectodsrp-modulo04\agente-multimodal-C-33\trazas\ejecuciones.jsonl
+
+LATENCIA TOTAL (ms)
+  p50 22314 | p95 45112 | max 45112
+
+LATENCIA POR ETAPA (ms, sin contar aciertos de cache)
+  etapa        n       p50       p95     media
+  agente       3     22309     45112   29607.3
+  aciertos de cache: {'stt': '3/3', 'vision': '1/1'}
+
+ERRORES
+  ejecuciones con algun error: 0 (0.0 %)
+  por etapa: ninguno
+  por tool : ninguno
+
+DECISIONES
+  del sistema : {'INMOVILIZAR': 3}
+  del agente  : {'INMOVILIZAR': 3}
+  la politica endurecio la propuesta 0 vez(ces)
+  discrepancias detectadas: ninguna
+
+HUMAN IN THE LOOP
+  3 solicitud(es) | pendientes: 0 | resueltas: {'APROBADA': 1, 'RECHAZADA': 1, 'TIMEOUT': 1}
+  tasa de aprobacion: 50.0 % (sobre aprobadas + rechazadas, el timeout no cuenta como decision humana)
+  espera p50 8.0 min | maxima 20.0 min
+
+COSTO
+  6320 tokens de entrada + 5371 de salida | 0.012323 USD en total, 0.004108 USD por ejecucion
+  (tarifas de referencia configurables; sirven para comparar, no como factura)

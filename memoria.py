@@ -85,6 +85,9 @@ def recordar(
     limite = ahora - timedelta(hours=ventana_horas)
     encontradas: list[Interaccion] = []
 
+    # El archivo es append-only, asi que una misma interaccion puede aparecer dos veces:
+    # una al decidir y otra cuando el jefe de taller responde (Hito 5). Gana la ultima.
+    por_run: dict[str, Interaccion] = {}
     for linea in origen.read_text(encoding="utf-8").splitlines():
         if not linea.strip():
             continue
@@ -96,9 +99,44 @@ def recordar(
             continue
         momento = _momento(interaccion.momento)
         if limite <= momento <= ahora:
-            encontradas.append(interaccion)
+            por_run[interaccion.run_id] = interaccion
 
+    encontradas = list(por_run.values())
     return sorted(encontradas, key=lambda i: i.momento, reverse=True)
+
+
+def buscar_por_run(run_id: str, archivo: Path | None = None) -> Interaccion | None:
+    origen = archivo or ARCHIVO_MEMORIA
+    if not origen.exists():
+        return None
+    encontrada = None
+    for linea in origen.read_text(encoding="utf-8").splitlines():
+        if not linea.strip():
+            continue
+        try:
+            interaccion = Interaccion(**json.loads(linea))
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if interaccion.run_id == run_id:
+            encontrada = interaccion
+    return encontrada
+
+
+def anotar_decision_humana(
+    run_id: str, decision: str, archivo: Path | None = None
+) -> Interaccion | None:
+    """Agrega al expediente lo que decidio el jefe de taller sobre esa ejecucion.
+
+    No se reescribe la linea original: se agrega una version actualizada. El archivo
+    conserva asi el momento en que se decidio y el momento en que un humano respondio,
+    que es lo que se quiere poder auditar.
+    """
+    interaccion = buscar_por_run(run_id, archivo)
+    if interaccion is None:
+        return None
+    interaccion.decision_humana = decision
+    registrar(interaccion, archivo)
+    return interaccion
 
 
 def resumen_para_prompt(antecedentes: list[Interaccion]) -> str:

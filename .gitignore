@@ -23,3 +23,6 @@ trazas/*.jsonl
 
 # Memoria del agente (se regenera ejecutando los casos)
 data/memoria.jsonl
+
+# Solicitudes de aprobacion (estado de la aplicacion, se regenera)
+data/hitl.jsonl
