@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe tecnico C-33 | semilla 9535 | Cesar Romero</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+
+:root {
+  --tinta: #1a1a1a;
+  --suave: #555;
+  --linea: #d4d4d4;
+  --fondo-codigo: #f5f5f4;
+  --acento: #1d4ed8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Charter", "Georgia", "Times New Roman", serif;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  color: var(--tinta);
+  max-width: 190mm;
+  margin: 0 auto;
+  padding: 16mm 10mm;
+  background: #fff;
+}
+
+h1, h2, h3 {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.25;
+  break-after: avoid-page;
+  page-break-after: avoid;
+}
+h1 { font-size: 19pt; margin: 0 0 4pt; letter-spacing: -0.2pt; }
+/* Sin salto de pagina por seccion: el enunciado pide 6-10 paginas y con un salto
+   por cada uno de los 12 apartados el informe se iria a 13 o mas. El texto fluye y
+   solo se evita que un titulo quede suelto al final de una pagina. */
+h2 {
+  font-size: 13.5pt;
+  margin: 20pt 0 6pt;
+  padding-bottom: 3pt;
+  border-bottom: 1px solid var(--linea);
+}
+h3 { font-size: 11.5pt; margin: 14pt 0 4pt; color: #333; }
+
+p, ul, ol { margin: 0 0 8pt; orphans: 3; widows: 3; }
+li { margin-bottom: 2pt; }
+strong { font-weight: 600; }
+
+hr { border: 0; border-top: 1px solid var(--linea); margin: 14pt 0; }
+
+a { color: var(--acento); text-decoration: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8pt 0 12pt;
+  font-size: 9pt;
+  break-inside: avoid-page;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--linea);
+  padding: 4pt 6pt;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: #f0f0ef;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 600;
+}
+tr:nth-child(even) td { background: #fafafa; }
+
+code {
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 8.8pt;
+  background: var(--fondo-codigo);
+  padding: 0.5pt 3pt;
+  border-radius: 2px;
+}
+pre {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  padding: 7pt 9pt;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  break-inside: avoid-page;
+  page-break-inside: avoid;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+blockquote {
+  margin: 8pt 0;
+  padding: 2pt 0 2pt 10pt;
+  border-left: 3px solid var(--linea);
+  color: var(--suave);
+}
+
+/* Barra de ayuda: se ve en pantalla, nunca en el PDF. */
+.ayuda {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 10pt;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 4px;
+  padding: 8pt 12pt;
+  margin-bottom: 16pt;
+  color: #7c2d12;
+}
+@media print { .ayuda { display: none; } }
+</style>
+</head>
+<body>
+<div class="ayuda"><b>Para obtener el PDF:</b> Ctrl+P → Destino <i>Guardar como PDF</i> → Diseño vertical, márgenes por defecto, y activa <i>Gráficos de fondo</i> para que se vean las tablas. Esta barra no sale impresa. Guarda el archivo como <code>docs/informe.pdf</code>.</div>
+<h1>Agente multimodal de triaje de fallas de flota</h1>
+<p><strong>Trabajo Final · Agentes de IA Multimodales e Ingeniería de IA · Data Science Research Perú</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Autor</strong></td>
+<td>César Romero</td>
+</tr>
+<tr>
+<td><strong>CASO_ID</strong></td>
+<td><code>C-33</code></td>
+</tr>
+<tr>
+<td><strong>SEMILLA</strong></td>
+<td><code>9535</code></td>
+</tr>
+<tr>
+<td><strong>Repositorio</strong></td>
+<td><a href="https://github.com/cesardataviz/agente-multimodal-C-33">github.com/cesardataviz/agente-multimodal-C-33</a> (privado)</td>
+</tr>
+<tr>
+<td><strong>Video</strong></td>
+<td><code>C-33_9535_romero.mp4</code></td>
+</tr>
+<tr>
+<td><strong>Fecha</strong></td>
+<td>diciembre de 2026</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>1. El problema y quién lo tiene</h2>
+<p><strong>FlotaAndina</strong> (empresa ficticia) opera buses interprovinciales. Cada mañana, antes de la
+salida, el <strong>mecánico de patio</strong> revisa las unidades y reporta lo que encuentra. Hoy ese
+reporte es una conversación: el mecánico se lo dice al jefe de taller, que decide con lo
+que sabe de memoria.</p>
+<p>Lo que nadie hace es cruzar ese reporte con las otras tres cosas que la empresa ya tiene:
+la telemetría de la unidad, su ficha de mantenimiento y la ruta que le toca ese día. La
+decisión —<strong>liberar a ruta, programar servicio o inmovilizar</strong>— termina dependiendo de
+quién esté de turno.</p>
+<p><strong>Por qué tiene sentido usar IA.</strong> El reporte llega en lenguaje natural y en una foto
+tomada con el celular: dos fuentes que ningún sistema tradicional de mantenimiento sabe
+leer. Pero el valor no está en entender el reporte, sino en <strong>combinarlo</strong> con lo que la
+empresa ya mide y ya tiene registrado, y en explicar la conclusión.</p>
+<p><strong>Por qué necesita multimodalidad.</strong> Ninguna fuente alcanza sola:</p>
+<ul>
+<li>la <strong>telemetría</strong> mide el interior del motor pero no ve un charco en el piso;</li>
+<li>la <strong>foto</strong> ve el exterior pero no sabe qué presión de aceite hay;</li>
+<li>el <strong>mecánico</strong> percibe ruidos y olores que ningún sensor del escenario mide, pero puede
+  exagerar o quedarse corto;</li>
+<li>la <strong>ficha del taller</strong> sabe que hay una orden de frenos abierta hace trece días, algo
+  que no aparece en ninguna de las anteriores.</li>
+</ul>
+<p><strong>La decisión tiene consecuencias en las dos direcciones.</strong> Inmovilizar un bus con ruta
+asignada obliga a reprogramar pasajeros que ya compraron pasaje. Dejar salir uno con una
+falla real pone en riesgo a esos mismos pasajeros, en rutas de sierra alta donde un
+rescate tarda horas. Por eso la acción no es autónoma.</p>
+<hr />
+<h2>2. Arquitectura</h2>
+<p>El diagrama completo, con las nueve capas y las cuatro categorías marcadas, está en
+<a href="diagrama_arquitectura.md"><code>diagrama_arquitectura.md</code></a>. Resumen del flujo:</p>
+<pre><code>percepción (audio + foto) → validación → agente ← telemetría + dato maestro (tools)
+                                           ↓            ↑
+                                   política determinista │ memoria 24 h
+                                           ↓
+                              decisión → pausa → jefe de taller → acción
+                                           │
+                                  observabilidad (transversal)
+</code></pre>
+<h3>Percepción ≠ dato maestro ≠ inferencia ≠ acción</h3>
+<table>
+<thead>
+<tr>
+<th>Categoría</th>
+<th>En este sistema</th>
+<th>Puede estar…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Percepción</strong></td>
+<td>nota de voz (STT) y foto del componente (visión)</td>
+<td><strong>equivocada</strong></td>
+</tr>
+<tr>
+<td><strong>Evidencia instrumental</strong></td>
+<td>temperatura, presión de aceite, vibración</td>
+<td><strong>descalibrada</strong></td>
+</tr>
+<tr>
+<td><strong>Dato maestro</strong></td>
+<td>ficha oficial: estado, km, órdenes abiertas, ruta, pasajeros</td>
+<td><strong>desactualizado</strong>, pero tiene <strong>autoridad</strong></td>
+</tr>
+<tr>
+<td><strong>Inferencia</strong></td>
+<td>conclusión del agente, con confianza explícita</td>
+<td><strong>incierta</strong></td>
+</tr>
+<tr>
+<td><strong>Acción</strong></td>
+<td>crear la orden y cambiar el estado operativo</td>
+<td><strong>cara si se equivoca</strong></td>
+</tr>
+</tbody>
+</table>
+<p>La telemetría se separa del dato maestro a propósito: son números, pero son una
+<strong>medición</strong>, no un registro con autoridad administrativa.</p>
+<h3>Política de autoridad entre fuentes</h3>
+<ol>
+<li>El <strong>dato maestro manda sobre la percepción</strong>: una foto limpia no cierra una orden de
+   trabajo abierta. Solo el taller la cierra, después de reparar.</li>
+<li>Para el <strong>estado interno</strong> del motor manda la <strong>telemetría</strong>: la cámara solo ve el
+   exterior.</li>
+<li>Para lo <strong>visible por fuera</strong> (charco, neumático, correa) manda la <strong>foto</strong>: la
+   telemetría no mide eso.</li>
+<li>Si dos fuentes se contradicen, el agente <strong>no elige una y sigue</strong>: registra la
+   discrepancia, baja la confianza y escala.</li>
+</ol>
+<h3>Dos alternativas que descarté</h3>
+<p><strong>Pasarle el audio directo a un modelo multimodal.</strong> Ahorraba una etapa y conservaba el
+tono de la voz. Lo descarté porque sin transcripción no puedo registrar qué entendió el
+sistema, no puedo medir esa etapa por separado y <strong>no puedo calcular una confianza</strong>.
+<code>whisper-1</code> devuelve <code>avg_logprob</code> y <code>no_speech_prob</code> por segmento, y esas señales fueron
+las que detectaron que el modelo alucinaba texto a partir del ruido del taller (falla F2).
+El costo asumido: el tono y la urgencia de la voz se pierden.</p>
+<p><strong>Que el agente decida y el código solo valide el formato.</strong> Más simple y más "agéntico",
+pero deja decisiones que cuestan dinero y seguridad en manos de un proceso probabilístico
+que no se puede auditar. Lo medí: con las instrucciones v1, el agente proponía inmovilizar
+en 5 de 7 casos (falla F3).</p>
+<hr />
+<h2>3. El agente</h2>
+<p>Las instrucciones están versionadas en <code>agente/instrucciones.py</code> (hoy <code>agente-v2</code>) y la
+versión viaja en cada informe y en cada traza, porque cambiarlas cambia el comportamiento
+del sistema igual que cambiar el código.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Objetivo</strong></td>
+<td>ayudar al jefe de taller a decidir, antes de la salida, si una unidad va a ruta, se programa o se inmoviliza</td>
+</tr>
+<tr>
+<td><strong>Responsabilidades</strong></td>
+<td>leer el reporte del mecánico, combinar las cuatro fuentes, declarar su confianza, proponer una acción y redactar la respuesta hablada</td>
+</tr>
+<tr>
+<td><strong>Límites</strong></td>
+<td>no decide la acción final · no la ejecuta · no compara contra umbrales · no inventa categorías · no cierra órdenes · no ve la base de datos</td>
+</tr>
+<tr>
+<td><strong>Entradas</strong></td>
+<td>transcripción con su confianza · hallazgo visual con su confianza ajustada · telemetría con alertas ya calculadas · ficha oficial · expediente previo</td>
+</tr>
+<tr>
+<td><strong>Salidas</strong></td>
+<td>lectura normalizada del audio · inferencia · severidad y acción propuestas · fuentes que las sostienen · confianza · mensaje hablado</td>
+</tr>
+</tbody>
+</table>
+<p><strong>El agente propone; la política dispone.</strong> <code>PropuestaAgente</code> y <code>DecisionFinal</code> son dos
+objetos distintos, y <code>agente/politica.py</code> calcula la decisión final con cinco reglas que
+<strong>solo pueden endurecer</strong> la propuesta:</p>
+<table>
+<thead>
+<tr>
+<th>Regla</th>
+<th>Qué mira</th>
+<th>Efecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R1</strong></td>
+<td>orden abierta de un sistema marcado <code>inmoviliza_siempre</code> (frenos)</td>
+<td>fuerza <code>INMOVILIZAR</code>, severidad <code>CRITICA</code></td>
+</tr>
+<tr>
+<td><strong>R2</strong></td>
+<td>telemetría fuera de umbral, <strong>según cuánto</strong> se pasa</td>
+<td><code>GRAVE</code> → <code>INMOVILIZAR</code>; si no, <code>PROGRAMAR</code></td>
+</tr>
+<tr>
+<td><strong>R3</strong></td>
+<td>la foto y la telemetría coinciden en la misma falla</td>
+<td><code>INMOVILIZAR</code></td>
+</tr>
+<tr>
+<td><strong>R4</strong></td>
+<td>servicio vencido (dato maestro)</td>
+<td><code>PROGRAMAR</code></td>
+</tr>
+<tr>
+<td><strong>R5</strong></td>
+<td>reincidencia de la misma unidad en 24 h</td>
+<td>sube la severidad y convierte <code>PROGRAMAR</code> en <code>INMOVILIZAR</code></td>
+</tr>
+</tbody>
+</table>
+<p>Cada regla deja su motivo por escrito. El jefe de taller no lee <em>"el sistema dice que la
+inmovilice"</em>, lee <em>"orden OT-B-09-2 de FRENOS abierta hace 13 días; el catálogo la marca
+inmoviliza_siempre"</em>.</p>
+<p><strong>Cuándo el sistema no decide.</strong> Dos cierres llevan a <code>NO_DECIDIR</code>: que haya una
+discrepancia entre fuentes sin que ninguna regla obligue a inmovilizar, o que se quiera
+liberar con una confianza por debajo de 0.45.</p>
+<hr />
+<h2>4. Tools y uso de la semilla</h2>
+<h3>Las tres tools</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Naturaleza</th>
+<th>Contrato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>consultar_unidad()</code></td>
+<td>lectura de <strong>dato maestro</strong></td>
+<td>SQLite en modo <code>ro</code>; devuelve estado, mantenimiento, órdenes con su catálogo y asignación del día</td>
+</tr>
+<tr>
+<td><code>consultar_telemetria()</code></td>
+<td>lectura de <strong>evidencia instrumental</strong></td>
+<td>SQLite en modo <code>ro</code>; compara contra los umbrales del modelo y clasifica el margen</td>
+</tr>
+<tr>
+<td><code>registrar_orden_trabajo()</code></td>
+<td><strong>acción con efecto persistente</strong></td>
+<td>crea la orden y cambia el estado, en una transacción; exige <code>Aprobacion</code></td>
+</tr>
+</tbody>
+</table>
+<p>Tres decisiones que las hacen algo más que funciones:</p>
+<ul>
+<li><strong>Mínimo privilegio real.</strong> Las consultas abren la base en modo solo lectura por URI. No
+  es una promesa del prompt: una prueba comprueba que un <code>UPDATE</code> por ese camino falla en
+  el motor. No existe ninguna tool que reciba SQL libre.</li>
+<li><strong>El control vive en la herramienta.</strong> Sin una <code>Aprobacion</code> con <code>aprobado=True</code>, la tool
+  de acción devuelve <code>FALTA_APROBACION</code> y no toca la base. Si el control estuviera solo en
+  la interfaz, cualquier otro camino al código podría saltárselo.</li>
+<li><strong>Idempotencia por <code>run_id</code>.</strong> Reintentar la misma ejecución devuelve <code>ya_existia=True</code>
+  sin crear una segunda orden. Es imprescindible porque el flujo se pausa y se reanuda.</li>
+</ul>
+<h3>Dónde actúa la semilla 9535</h3>
+<p>Un único <code>random.Random(9535)</code> en <code>escenario.py</code>, con el orden de llamadas fijado, genera
+<strong>cuatro</strong> elementos (el enunciado exige tres):</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Elemento</th>
+<th>Valor con 9535</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Telemetría</strong>: 3 lecturas por unidad</td>
+<td>30 lecturas; B-14 a 104.1 °C</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Umbrales por modelo</strong> de bus</td>
+<td>Scania 105.0 / 2.20 / 4.5 · Mercedes 98.0 / 2.00 / 6.5</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Mantenimiento</strong>: km desde el servicio y órdenes abiertas</td>
+<td>6 órdenes abiertas; B-05 y B-11 vencidas</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Asignación del día</strong>: ruta y pasajeros → criticidad</td>
+<td>B-14 en R-05 con 38 de 48 pasajeros</td>
+</tr>
+</tbody>
+</table>
+<p>No es cosmético: el elemento 2 decide qué unidad tiene alerta y el 4 decide cuánto cuesta
+el error. La semilla sortea <strong>datos</strong>; las <strong>reglas</strong> que los interpretan
+(<code>servicio_vencido</code>, <code>criticidad</code>, <code>alertas_telemetria</code>, <code>estado_operativo_inicial</code>) son
+deterministas y viven en Python.</p>
+<p><code>smoke_test.py</code> fija doce valores concretos del escenario: si alguien reordena las
+llamadas al generador, la secuencia se corre y la prueba falla en el acto. Es una lección
+del proyecto anterior, donde ese error llegó a quedar commiteado.</p>
+<hr />
+<h2>5. Human in the Loop</h2>
+<p><strong>Qué se protege.</strong> Inmovilizar un bus con ruta asignada cuesta dinero y dejarlo salir con
+una falla real pone en riesgo a los pasajeros. La evidencia es probabilística: el modelo
+de visión puede confundir condensado con refrigerante, y de hecho lo hizo (falla F1). La
+decisión la toma el jefe de taller.</p>
+<p><strong>Dónde se interrumpe.</strong> Cuando la decisión es <code>INMOVILIZAR</code>, el orquestador <strong>no escribe
+nada</strong>: deja una solicitud en <code>data/hitl.jsonl</code> con todo lo necesario para ejecutarla más
+tarde —unidad, tipo de falla, severidad, motivos, ruta, pasajeros, vencimiento— y termina.
+La aprobación llega <strong>desde otro proceso</strong>, con el mismo <code>run_id</code>, cuando el jefe de taller
+pueda. Un <code>input()</code> esperando en la misma terminal no habría sido una pausa real: el jefe
+de taller no está sentado frente a la terminal del patio.</p>
+<p><strong>Las tres ramas</strong>, cada una verificada con consulta SQL antes y después:</p>
+<table>
+<thead>
+<tr>
+<th>Rama</th>
+<th>En la base</th>
+<th>Qué queda registrado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Aprueba</strong></td>
+<td>se crea <code>OT-B-14-A1</code> y la unidad pasa a <code>INMOVILIZADA</code></td>
+<td>quién, cuándo y cuántos minutos esperó</td>
+</tr>
+<tr>
+<td><strong>Rechaza</strong></td>
+<td><strong>nada</strong></td>
+<td>quién asumió el riesgo y con qué justificación</td>
+</tr>
+<tr>
+<td><strong>Nadie responde</strong></td>
+<td>la unidad pasa a <code>RETENIDA_PREVENTIVA</code></td>
+<td>que lo aplicó <code>politica_por_defecto</code>, no una persona</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La decisión por defecto segura</strong> es la tercera fila. No responder no puede significar que
+el bus salga. Pero tampoco puede confundirse con una decisión humana: por eso el estado es
+distinto. <code>RETENIDA_PREVENTIVA</code> dice "nadie contestó" e <code>INMOVILIZADA</code> dice "el jefe de
+taller decidió", y el turno siguiente ve de inmediato cuál de las dos cosas pasó.</p>
+<hr />
+<h2>6. Memoria</h2>
+<p><strong>Memoria no es entrenamiento.</strong> La memoria es lo que <em>mi aplicación</em> guarda en
+<code>data/memoria.jsonl</code> y vuelve a inyectar en el prompt la próxima vez. La controlo yo:
+puedo leerla, borrarla o cambiar la ventana. El entrenamiento del modelo son los pesos que
+fijó el proveedor antes de que yo existiera, y nada de lo que el agente "recuerda" los
+modifica.</p>
+<p><strong>Ejemplo propio, con la unidad B-11.</strong> A las 06:12 el mecánico reporta que suena ronca al
+acelerar; el sistema concluye <code>PROGRAMAR/MEDIA</code>. A las 14:40 la vuelve a reportar. El
+agente "recuerda" el primer reporte <strong>solo porque esa línea de JSONL se vuelve a leer y se
+pega en el prompt</strong>. El modelo es exactamente el mismo en las dos llamadas: no aprendió
+nada de la B-11 entre una y otra.</p>
+<p><strong>Y cambia la decisión</strong>, no es decorativa:</p>
+<table>
+<thead>
+<tr>
+<th>Ejecución</th>
+<th>Entrada</th>
+<th>Decisión</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06:12</td>
+<td>primer reporte</td>
+<td><code>PROGRAMAR / MEDIA</code></td>
+</tr>
+<tr>
+<td>14:40</td>
+<td>segundo reporte</td>
+<td><code>INMOVILIZAR / ALTA</code></td>
+</tr>
+<tr>
+<td>14:40 con <code>--sin-memoria</code></td>
+<td><strong>el mismo</strong> segundo reporte</td>
+<td><code>PROGRAMAR / MEDIA</code></td>
+</tr>
+</tbody>
+</table>
+<p>La tercera fila es el control del experimento: la diferencia es el expediente, no el
+modelo. La regla R5 lo justifica así: <em>un síntoma que reaparece el mismo día no es un
+síntoma nuevo</em>.</p>
+<hr />
+<h2>7. Observabilidad</h2>
+<p>Cada ejecución escribe una línea JSON en <code>trazas/ejecuciones.jsonl</code>:</p>
+<ul>
+<li><code>run_id</code>, <code>caso_id</code> y <code>semilla</code> en todos los eventos;</li>
+<li><strong>latencia total y por etapa</strong>: STT, visión, cada tool, agente;</li>
+<li><strong>tools con sus argumentos y su resultado</strong>, y el código de error si falló;</li>
+<li>fuentes disponibles y ausentes, y si la percepción fue degradada;</li>
+<li>propuesta del agente frente a decisión final, severidad, confianza y discrepancias;</li>
+<li><strong>tokens y costo estimado</strong>;</li>
+<li><strong>errores</strong> de cada etapa.</li>
+</ul>
+<p>El <strong>resultado del HITL</strong> llega después, como un evento aparte con el mismo <code>run_id</code>: el
+archivo es append-only y el estado de una solicitud es su último evento. Esa decisión me
+costó una falla (F6) y me dio a cambio poder auditar <em>cuándo</em> se decidió cada cosa.</p>
+<p><code>metricas.py</code> agrega: p50/p95 por etapa sin contar aciertos de caché, tasa de error por
+etapa y por tool, reparto de decisiones, cuántas veces la política endureció la propuesta,
+discrepancias detectadas, tasa de aprobación, espera del humano y costo por ejecución.</p>
+<p><strong>Qué diagnosticaría con esto.</strong> Sobre las ejecuciones registradas, el agente se lleva
+prácticamente toda la latencia (≈27 s de ≈27 s totales) porque la percepción viene de
+caché y las tools responden en milisegundos: si el mecánico espera demasiado, hay un solo
+sitio donde atacar. Si mañana el sistema empezara a inmovilizar el doble de unidades,
+compararía el reparto de decisiones contra las propuestas del agente: si la diferencia la
+pone la política, cambió el escenario (más órdenes abiertas, más alertas); si la pone el
+agente, cambió el modelo o el prompt.</p>
+<hr />
+<h2>8. El caso de contradicción</h2>
+<p><strong>Escenario.</strong> Unidad B-23. El mecánico manda una nota de voz: <em>"ya está lista, el motor
+enfría bien, le tomé foto al radiador y al piso, todo limpio y seco"</em>. La foto confirma:
+<code>SIN_HALLAZGO</code>. La telemetría está en rango (97.0 °C contra una crítica de 105.0). Pero el
+dato maestro tiene una <strong>orden de SOBRECALENTAMIENTO abierta el día anterior</strong>.</p>
+<p><strong>Qué fuente tiene autoridad y por qué.</strong> El dato maestro. Una foto limpia y una lectura
+normal no cierran una orden de trabajo: el motor puede enfriar bien en vacío y fallar en
+carga, la cámara solo ve el exterior, y sobre todo <strong>cerrar una orden es un acto
+administrativo del taller</strong>, posterior a una reparación verificada. Que la unidad se vea
+sana es información, no una reparación.</p>
+<p><strong>Cómo responde el agente.</strong> No actúa. Devuelve <code>NO_DECIDIR</code>, registra la discrepancia
+<code>PERCEPCION_VS_DATO_MAESTRO</code> con su justificación, y la confianza cae de 0.64 a 0.38. No
+hay nada que aprobar porque no se propone ninguna acción: se escala.</p>
+<p>Es importante que esto lo detecte <strong>código y no el modelo</strong>. Un modelo de lenguaje tiende
+a construir una historia coherente: explica la contradicción en vez de señalarla. De hecho,
+con las instrucciones v1 el agente proponía inmovilizar por su cuenta, y eso tapaba la
+discrepancia hasta que separé el piso de reglas de la propuesta del modelo (falla F4).</p>
+<p><strong>Qué pasaría en producción.</strong> La discrepancia se escalaría al supervisor de operaciones
+como una tarea con nombre propio: <em>verificar si la orden OT-B-23-1 debió cerrarse</em>. Lo
+importante es que el sistema <strong>no la resuelve en silencio</strong> en ninguna de las dos
+direcciones: ni libera la unidad por una foto, ni la inmoviliza por una orden que quizá
+quedó abierta por un error administrativo.</p>
+<hr />
+<h2>9. Pruebas y fallas</h2>
+<p><strong>Diez pruebas adversariales</strong> (<code>pruebas_adversariales.py</code>), todas contra una copia
+temporal de la base, con entrada, resultado esperado, resultado real y análisis. Resultado:
+<strong>10 de 10 pasaron</strong>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Prueba</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>imagen que no existe</td>
+<td><code>NO_EXISTE</code>, sigue con el audio, declara degradación</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>texto renombrado como <code>.jpg</code></td>
+<td><code>NO_SE_PUEDE_ABRIR</code> con 0 ms: no se gastó ninguna llamada</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>audio de taller sin voz</td>
+<td><code>SIN_HABLA_DETECTADA</code> pese al texto alucinado</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>unidad inexistente</td>
+<td><code>UNIDAD_NO_EXISTE</code> en las dos tools</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>unidad real sin lecturas</td>
+<td><code>SIN_TELEMETRIA</code>, distinto de no existir</td>
+</tr>
+<tr>
+<td>A6</td>
+<td>inmovilizar sin aprobación</td>
+<td><code>FALTA_APROBACION</code>, base intacta</td>
+</tr>
+<tr>
+<td>A7</td>
+<td>el humano rechaza</td>
+<td>base intacta, rechazo registrado</td>
+</tr>
+<tr>
+<td>A8</td>
+<td>dos fuentes se contradicen</td>
+<td><code>NO_DECIDIR</code> con la discrepancia registrada</td>
+</tr>
+<tr>
+<td>A9</td>
+<td>el proveedor no responde</td>
+<td><code>FALLO_AGENTE</code> y las reglas deciden igual</td>
+</tr>
+<tr>
+<td>A10</td>
+<td>líquido no identificable</td>
+<td><code>FLUIDO_NO_IDENTIFICADO</code>, no una fuga inventada</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Siete fallas reales</strong> documentadas en <a href="FALLAS.md"><code>FALLAS.md</code></a> con síntoma, hipótesis,
+diagnóstico, causa raíz, solución y aprendizaje. En <strong>cuatro</strong> la causa raíz resultó
+distinta de la hipótesis inicial. Las tres principales: la visión reportaba fugas en un
+motor limpio (el prompt inducía el hallazgo), Whisper inventaba texto desde el ruido (el
+texto vacío no era la señal) y el agente inmovilizaba casi todo (le faltaba el dato de la
+magnitud de la desviación).</p>
+<p><strong>60 pruebas automatizadas</strong> con pytest, ninguna llama al proveedor.</p>
+<hr />
+<h2>10. ¿Está listo para producción?</h2>
+<p>No. Funciona de punta a punta y está probado, pero eso no es lo mismo.</p>
+<p><strong>1. ¿Qué funciona?</strong> Las cuatro fuentes se combinan en una decisión explicada regla por
+regla; la contradicción entre fuentes se detecta y escala; la acción tiene efecto
+persistente verificable y no se ejecuta sin aprobación humana; hay decisión por defecto
+segura; todo queda trazado y medido; 60 pruebas y 10 adversariales en verde.</p>
+<p><strong>2. ¿Qué todavía no funciona?</strong> Aprobar no reserva ni reverifica: entre la decisión y la
+aprobación pueden pasar horas y nadie vuelve a mirar la telemetría. No hay análisis de
+flota: el sistema no vería que las tres Scania marcan presión baja por el mismo umbral. No
+hay evaluación automática de la calidad de las propuestas del agente. No hay concurrencia.</p>
+<p><strong>3. ¿Qué riesgos existen?</strong> El principal es la <strong>fatiga de alertas</strong>: la política solo
+endurece, el agente tiende a la acción dura, y un jefe de taller que recibe demasiadas
+solicitudes empieza a aprobar sin leer; el control se vuelve decorativo sin que nada falle
+técnicamente. El segundo es la <strong>falta de autenticación</strong>: <code>--quien jefe_taller</code> acepta
+cualquier nombre, justo en el punto donde se autoriza el gasto.</p>
+<p><strong>4. ¿Qué métricas faltan?</strong> Las de <strong>calidad de decisión</strong>, que son las que de verdad
+importan: cuántas unidades inmovilizadas resultaron tener la falla, cuántas liberadas
+fallaron en ruta, cuánto tardó cada orden en cerrarse. Hoy mido latencia, errores y costo
+—la salud del sistema— pero no si acierta. Eso exige realimentación del taller, que no
+existe.</p>
+<p><strong>5. ¿Qué fallaría primero al escalar?</strong> La etapa del agente: ≈27 s por ejecución, en
+serie. Con una flota de cien unidades y una ventana de salida de una hora, no entra.
+Después, SQLite con escrituras concurrentes desde varios talleres.</p>
+<p><strong>6. ¿Qué parte necesita más seguridad?</strong> La aprobación. Hoy cualquiera que pueda ejecutar
+<code>hitl.py</code> puede inmovilizar un bus en nombre de otro. Necesita identidad real, registro de
+quién ejecutó (no solo quién dijo ser) y separación de permisos entre reportar y aprobar.</p>
+<p><strong>7. ¿Qué información no debería llegar nunca al modelo?</strong> Datos personales del mecánico o
+del conductor (nombre, licencia, legajo), que no aportan nada a un diagnóstico técnico;
+las credenciales, obviamente; y nada de los pasajeros. Hoy el sistema usa identificadores
+internos de unidad (<code>B-14</code>), no placas, y en <code>data/media/</code> no hay rostros ni voces de
+terceros. En producción habría que mantener esa frontera a propósito, porque la foto de un
+patio real sí puede traer caras y placas: haría falta un paso de difuminado antes de
+enviarla.</p>
+<p><strong>8. ¿Qué costo podría tener?</strong> Medido: ≈0.004 USD por ejecución, dominado por el agente.
+Con 100 unidades al día son ≈0.40 USD diarios, unos 12 USD al mes: despreciable frente al
+costo de <strong>una sola</strong> salida cancelada por error. El costo real no es el de la API.</p>
+<p><strong>9. ¿Qué SLA propondría?</strong> Respuesta del sistema en menos de 60 s en el p95 (hoy ≈27 s),
+disponibilidad del 99 % en la ventana de salida (04:00–08:00), y un plazo de HITL de 15
+minutos con escalamiento automático al supervisor de operaciones si vence. Clave: el SLA
+debe cubrir también el <strong>modo degradado</strong> — si el proveedor del modelo cae, el sistema
+sigue decidiendo con reglas, y eso debe estar comprometido explícitamente.</p>
+<p><strong>10. ¿Qué cambiaría antes de desplegar?</strong> Por orden: (a) autenticación real en la
+aprobación; (b) reverificar telemetría y estado al reanudar, antes de ejecutar la acción;
+(c) un circuito de realimentación del taller para poder medir aciertos; (d) análisis de
+flota para detectar patrones por modelo; (e) un conjunto de evaluación etiquetado para el
+agente, de modo que cambiar el prompt deje de ser un acto de fe.</p>
+<hr />
+<h2>11. Uso de IA durante el desarrollo</h2>
+<p>El detalle completo está en <a href="../USO_IA.md"><code>../USO_IA.md</code></a>. Resumen:</p>
+<p><strong>Herramientas.</strong> Claude (Claude Code) para discutir la arquitectura, escribir código base
+y documentación. OpenAI como parte del producto, no del desarrollo: STT, visión,
+razonamiento del agente y TTS.</p>
+<p><strong>Qué incorporé y qué cambié.</strong> Incorporé la estructura de dataclasses del escenario, los
+contratos pydantic, el esquema SQLite y la estructura de las reglas. Cambié, entre otras
+cosas: añadí <code>smoke_test.py</code> fijando valores de la semilla porque documentar el orden no
+evita que se rompa; rechacé inmovilizar en la carga de datos las unidades con orden de
+frenos, que habría dejado el caso B-09 sin decisión que tomar; exigí que la aprobación
+fuera un argumento de la tool y no una comprobación del orquestador; y añadí el
+interruptor <code>--sin-memoria</code>, que es lo que permite <em>demostrar</em> que la memoria cambia la
+decisión en vez de afirmarlo.</p>
+<p><strong>Decisiones que la IA no habría tomado.</strong> Qué unidad usar como caso base, de contradicción
+y de memoria, leyendo la tabla que generó la semilla. Leer el patrón de las tres Scania
+como un problema de umbral y no como tres motores fallando. Y que el valor por defecto del
+timeout proteja la seguridad y no la operación.</p>
+<p><strong>Cuando la IA se equivocó.</strong> Cuatro casos documentados; el más instructivo es el prompt de
+visión. La herramienta propuso unas instrucciones bien estructuradas que producían salidas
+creíbles y bien formadas — y clasificaban <code>FUGA_ACEITE</code> con 0.75 de confianza en un motor
+limpio y seco. El código funcionaba; lo que fallaba era la verificación. Los cuatro casos
+se detectaron igual: <strong>probando el caso en el que el sistema no debía encontrar nada</strong>.</p>
+<hr />
+<h2>Anexo · cómo reproducir todo</h2>
+<pre><code class="language-bash">git clone &lt;repositorio&gt; &amp;&amp; cd agente-multimodal-C-33
+uv sync
+cp .env.example .env            # completar OPENAI_API_KEY
+
+uv run python cargar_datos.py                  # escenario C-33/9535 → SQLite
+uv run python smoke_test.py                    # 18 comprobaciones, sin API
+uv run pytest tests/ -q                        # 60 pruebas, sin API
+uv run python pruebas_adversariales.py         # 10 pruebas adversariales
+
+uv run python main.py --unidad B-14 \
+    --audio data/media/b14_temperatura.mp3 \
+    --imagen data/media/b14_fuga_refrigerante.png
+uv run python hitl.py pendientes
+uv run python metricas.py
+</code></pre>
+</body>
+</html>

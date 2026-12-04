@@ -7,7 +7,7 @@ Repositorio: [cesardataviz/agente-multimodal-C-33](https://github.com/cesardatav
 
 > **Estado: los seis hitos completados.** Queda grabar el video y exportar el informe a PDF.
 
-**Documentos de la entrega:** [informe técnico](docs/informe.md) ·
+**Documentos de la entrega:** [informe técnico](docs/informe.md) ([versión imprimible](docs/informe.html)) ·
 [diagrama de arquitectura](docs/diagrama_arquitectura.md) ·
 [fallas reales](docs/FALLAS.md) · [limitaciones](docs/LIMITACIONES.md) ·
 [decisiones](DECISIONES.md) · [evidencias](EVIDENCIAS.md) · [uso de IA](USO_IA.md)
@@ -37,13 +37,26 @@ efecto persistente, protegida por aprobación humana.
 
 ## Instalación
 
-Requiere [uv](https://docs.astral.sh/uv/) y Python 3.12+.
+Requiere Python 3.12+. Con [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone <repositorio> && cd agente-multimodal-C-33
+git clone https://github.com/cesardataviz/agente-multimodal-C-33.git
+cd agente-multimodal-C-33
 uv sync
-cp .env.example .env     # completar con la clave propia (desde el Hito 2)
+cp .env.example .env     # completar con la clave propia
 ```
+
+Sin uv, con pip y las mismas versiones fijadas (`requirements.txt` se genera desde
+`uv.lock`):
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows;  source .venv/bin/activate en Linux/macOS
+pip install -r requirements.txt
+copy .env.example .env          # cp en Linux/macOS
+```
+
+En los comandos de abajo, quien use pip debe quitar el prefijo `uv run`.
 
 ## Configuración
 
@@ -272,3 +285,14 @@ de terceros. Ninguna credencial está en el repositorio.
 ## Video
 
 `C-33_9535_romero.mp4` — *enlace no listado pendiente de publicar*.
+
+## Cómo obtener `docs/informe.pdf`
+
+```bash
+uv run --with markdown python docs/informe_a_html.py
+```
+
+Genera [`docs/informe.html`](docs/informe.html) con estilos de impresión. Ábrelo en el
+navegador, **Ctrl+P → Guardar como PDF**, activando *Gráficos de fondo* para que se vean
+las tablas, y guárdalo como `docs/informe.pdf`. La librería `markdown` se instala solo
+para esa ejecución: es una herramienta de entrega, no una dependencia del producto.
