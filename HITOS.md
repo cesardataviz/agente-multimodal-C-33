@@ -84,18 +84,61 @@ después de ver el comportamiento real, no al diseñar.
 
 1. **¿Qué parte de mi sistema es percepción y qué parte es dato maestro? ¿Por qué la
    telemetría, que son números, no es dato maestro?**
-   ⬅ *pendiente*
+   Percepción es lo que el sistema ve u oye del mundo: la nota de voz del mecánico, que pasa por
+   STT, y la foto del componente, que pasa por el modelo de visión. Son evidencia y pueden estar
+   equivocadas. Dato maestro es la ficha oficial de la unidad en la base: estado operativo,
+   kilometraje, órdenes de trabajo abiertas y la ruta asignada hoy; tiene autoridad
+   administrativa aunque pueda estar desactualizada. La telemetría la trato como una tercera
+   categoría, evidencia instrumental: son números, pero son una **medición** de un sensor que
+   puede estar descalibrado, no un registro que la empresa haya decidido y firmado. Que la
+   temperatura marque 104.1 °C no es un hecho administrativo; que la orden OT-B-23-1 esté
+   abierta, sí. La distinción no es filosófica: decide quién gana en un conflicto. Si la
+   telemetría fuera dato maestro, una lectura normal podría cerrar una orden abierta, que es
+   justo lo que el caso B-23 no debe permitir.
 2. **¿Qué decisiones de este escenario no necesitan un LLM?**
-   ⬅ *pendiente*
+   Casi todas las que cuestan dinero. No necesitan LLM: comparar una lectura contra el umbral de
+   su modelo (104.1 > 98.0 es una resta), decidir que una unidad con una orden de frenos abierta
+   no sale, calcular si el servicio está vencido, calcular la criticidad a partir de la
+   ocupación y el perfil de la ruta, detectar que dos fuentes se contradicen y subir la
+   severidad cuando la misma unidad se reporta dos veces el mismo día. Todo eso es determinista,
+   auditable y repetible. El LLM hace falta para lo que un programa no sabe hacer: entender que
+   "botó vapor por el radiador y dejó una mancha verdosa" describe un problema de refrigeración,
+   combinar cuatro fuentes heterogéneas en una explicación y redactar el mensaje para el
+   mecánico. Se ve en el código: las cinco reglas de `agente/politica.py` son comparaciones,
+   ninguna llama a un modelo.
 3. **Si la semilla solo cambiara los nombres de las unidades, ¿por qué el enunciado lo
    consideraría un uso cosmético? ¿Qué cambia en mi caso cuando cambia la semilla?**
-   ⬅ *pendiente*
+   Sería cosmético porque el nombre de una unidad no entra en ninguna decisión: cambiarlo daría
+   un escenario distinto en apariencia y exactamente el mismo comportamiento. En mi caso la
+   semilla 9535 mueve cuatro elementos y los cuatro entran en una regla: las lecturas de
+   telemetría y los umbrales por modelo deciden qué unidades tienen alerta y de qué magnitud;
+   los kilómetros desde el último servicio y las órdenes abiertas deciden si se activan R4 y R1;
+   y los pasajeros programados deciden la criticidad, es decir cuánto cuesta equivocarse. Con
+   otra semilla, otras unidades serían el caso base y el de contradicción. De hecho me pasó al
+   revés: el escenario que salió me obligó a cambiar el caso de memoria de B-18 a B-11, porque
+   B-18 tiene una orden de frenos abierta y la regla dura lo inmoviliza desde el primer reporte.
 4. **¿Cuál es el costo del error en cada dirección: inmovilizar un bus que estaba bien, o
    dejar salir uno que estaba mal? ¿Cuál de los dos debe proteger el valor por defecto?**
-   ⬅ *pendiente*
+   Inmovilizar un bus que estaba bien cuesta dinero y reputación: hay que reprogramar pasajeros
+   que ya compraron pasaje, cubrir la ruta con otra unidad o devolver el dinero, y el taller
+   pierde horas revisando algo sano. Es un costo alto, medible y recuperable. Dejar salir un bus
+   que estaba mal cuesta una avería en carretera y, en el peor caso, un accidente: en rutas de
+   sierra alta como la R-06 un rescate tarda horas. Es menos frecuente y no se recupera. Por eso
+   el valor por defecto protege la segunda dirección: si nadie responde a la solicitud de
+   aprobación dentro del plazo, la unidad **no sale** y queda en `RETENIDA_PREVENTIVA`. No
+   contestar no puede significar que el bus salga. El riesgo del otro extremo está anotado como
+   limitación L1: el sistema inmoviliza de más.
 5. **La regla de criticidad da ALTA a un bus casi vacío en ruta de sierra y MEDIA a uno casi
    lleno en la costa (B-14, 38/48 pasajeros). ¿Es eso lo que quiero? ¿Cambiarías la regla?**
-   ⬅ *pendiente*
+   Sí, y es deliberado, aunque al principio me chocó. La criticidad no mide cuánta gente va a
+   bordo, mide **cuánto cuesta equivocarse con esa unidad hoy**, y en eso pesa más dónde va que
+   cuántos van: una falla de motor en la R-06, Huancayo-Ayacucho, con nueve pasajeros, deja a
+   esas nueve personas varadas en altura con un rescate a horas de distancia; la misma falla en
+   la R-05, Lima-Ica, con 38 pasajeros, se resuelve con otra unidad en una carretera transitada.
+   Dicho eso, la regla tiene un borde discutible: B-14 queda en 0.79 de ocupación, justo por
+   debajo del 0.80 que subiría la criticidad, así que un pasajero más cambiaría la
+   clasificación. Con datos reales de rescates y cancelaciones reemplazaría el umbral por un
+   costo estimado en soles.
 
 ---
 
@@ -183,18 +226,58 @@ de ver que le daba 0.443 a una foto completamente desenfocada.
 
 1. **¿Por qué transcribo el audio antes de llamar al agente, en vez de pasarle el audio
    directo? ¿Qué gano y qué pierdo?**
-   ⬅ *pendiente*
+   Gano tres cosas. Puedo **registrar y revisar** qué entendió el sistema: la transcripción
+   queda en la traza, y si una decisión sale mal puedo ver si el problema fue el reporte, la
+   transcripción o el razonamiento. Puedo **medir esa etapa por separado**, que es lo que me
+   permite decir que el STT tarda unos tres segundos y el agente veintisiete. Y, sobre todo,
+   puedo **calcular una confianza**: `whisper-1` devuelve `avg_logprob` y `no_speech_prob` por
+   segmento, y sin esas señales no habría detectado que el modelo inventaba texto a partir del
+   ruido del taller. Pierdo el tono y la urgencia de la voz: un mecánico alarmado y uno
+   tranquilo producen el mismo texto. Y pierdo una etapa de latencia. Transcribo antes porque
+   necesito poder desconfiar de lo que oí.
 2. **La confianza de la transcripción sale de `avg_logprob` y `no_speech_prob`. ¿Qué mide
    realmente ese número y qué NO mide?**
-   ⬅ *pendiente*
+   `avg_logprob` es el logaritmo de la probabilidad media que el modelo asignó a los tokens que
+   eligió; al pasarlo por `exp()` queda entre 0 y 1 y dice cuán seguro estaba el modelo de lo
+   que escribió. `no_speech_prob` dice cuánto cree el modelo que en ese segmento no hay voz. Mi
+   confianza es el producto de la primera por el complemento de la segunda. Eso mide la
+   **seguridad interna del modelo al transcribir**. Lo que NO mide es si la transcripción es
+   correcta: puede estar muy seguro y equivocarse, y de hecho en la nota del caso base
+   transcribe "voto vapor" en vez de "botó vapor" con una confianza de 0.769. Tampoco mide si lo
+   que dijo el mecánico es cierto ni si describe bien la falla. No es una probabilidad calibrada
+   de acierto, es una señal para decidir si vale la pena confiar en el texto.
 3. **Si la foto dice `SIN_HALLAZGO` y la telemetría marca sobrecalentamiento, ¿cuál de las
    dos tiene razón? ¿Qué debería hacer el sistema?**
-   ⬅ *pendiente*
+   Para el estado interno del motor manda la telemetría, porque la cámara solo ve el exterior:
+   un motor puede estar sobrecalentándose sin que se vea nada por fuera. Pero "manda" no
+   significa que el sistema actúe como si la foto no existiera. Lo que hace es registrar la
+   discrepancia `TELEMETRIA_VS_IMAGEN`, bajar la confianza y escalar, porque la contradicción
+   misma es información: puede ser un sensor descalibrado, una falla interna que la foto no
+   alcanza a mostrar, o que el mecánico fotografió la zona equivocada. Las tres requieren que
+   alguien vaya a mirar. Lo que no se hace nunca es elegir una fuente en silencio y seguir. Está
+   implementado como regla en `agente/politica.py`, no como opinión del modelo, porque un LLM
+   tiende a explicar la contradicción en vez de señalarla.
 4. **¿Por qué la versión del prompt entra en la clave de la caché?**
-   ⬅ *pendiente*
+   Porque la caché guarda el **resultado** de mirar una imagen, y ese resultado depende de tres
+   cosas: la imagen, el modelo y el prompt. La clave es el hash del contenido del archivo más el
+   nombre del modelo más la versión del prompt. Si cambio el prompt y no cambio la clave, el
+   sistema seguiría devolviendo las lecturas viejas y yo creería que la corrección no funcionó —
+   me habría pasado exactamente eso al pasar de `vision-v1` a `vision-v2`, porque las tres
+   imágenes ya estaban cacheadas con el resultado equivocado. Un prompt es código: cambiarlo
+   cambia el comportamiento, así que tiene que invalidar lo guardado igual que cambiar de
+   modelo. El hash es del contenido y no del nombre, así que renombrar la foto reutiliza el
+   resultado y editarla lo recalcula.
 5. **El sistema sigue funcionando con una sola fuente, pero con menos confianza. ¿Dónde
    pondría el límite para decir "con esto no decido"?**
-   ⬅ *pendiente*
+   El límite no está en el número de fuentes sino en qué decisión se quiere tomar con ellas, y
+   vive en un solo sitio: `UMBRAL_CONFIANZA_LIBERAR = 0.45`. Por debajo de esa confianza el
+   sistema **no libera** una unidad, pasa a `NO_DECIDIR`. En cambio sí puede inmovilizar con
+   confianza baja, porque las reglas duras no dependen de la confianza del modelo: una orden de
+   frenos abierta es un hecho administrativo. La asimetría es deliberada: hace falta estar
+   bastante seguro para dejar salir un bus y no hace falta estarlo para pararlo. Con una sola
+   fuente de percepción la confianza del paquete se castiga un 30 %, así que una fuente sola
+   rara vez alcanza para liberar. Se comprueba con B-07: con las cuatro fuentes decide
+   `LIBERAR`; sin la foto, se vuelve prudente.
 
 ---
 
@@ -262,18 +345,57 @@ D12 (el control en la tool), D13 (solo lectura y sin SQL libre) y D14 (idempoten
 > Responder con mis palabras antes de pasar al Hito 4.
 
 1. **¿Por qué la aprobación es un argumento de la tool y no una pregunta en la interfaz?**
-   ⬅ *pendiente*
+   Porque la tool es el último punto antes de que algo pase en el mundo real. Si la comprobación
+   estuviera en la interfaz, bastaría con llamar a la función desde otro sitio —un script, una
+   prueba, un agente futuro, yo mismo dentro de seis meses— para saltársela sin darse cuenta, y
+   nada fallaría: la orden se crearía igual. Poniéndola en la firma de
+   `registrar_orden_trabajo()`, no existe ningún camino al efecto que no pase por una
+   `Aprobacion`. Además obliga a que el Human in the Loop sea real, porque el agente no puede
+   llamar a la tool por su cuenta: alguien tiene que entregarle una aprobación que viene de
+   fuera. La prueba adversarial A6 es exactamente ese ataque —llamar a la tool directamente,
+   saltándose la interfaz— y devuelve `FALTA_APROBACION` sin tocar la base.
 2. **¿Qué pasaría sin la idempotencia por `run_id` si el flujo se reanuda después de la
    pausa del Hito 5?**
-   ⬅ *pendiente*
+   El flujo se pausa esperando al jefe de taller y se reanuda después, desde otro proceso. Sin
+   idempotencia, cada reintento crearía una orden nueva para el mismo hecho: dos órdenes por la
+   misma fuga, el taller trabajando dos veces sobre lo mismo y el estado de la unidad escrito
+   dos veces. Peor todavía si el reintento es automático por un error de red, porque nadie se
+   enteraría. Con la comprobación por `run_id`, la segunda llamada devuelve `ya_existia=True` y
+   no escribe nada. Lo construí en el Hito 3, antes de que existiera la pausa que lo hace
+   necesario, porque en el proyecto del Módulo 3 me encontré justo con ese problema: un efecto
+   secundario antes de un `interrupt()` que se ejecutaba de nuevo al reanudar.
 3. **¿Por qué no expondría una tool `ejecutar_sql(consulta)` aunque fuera más flexible?**
-   ⬅ *pendiente*
+   Porque la consulta la escribiría un modelo probabilístico y yo perdería el control de tres
+   cosas. El **alcance**: una consulta libre puede leer toda la base, incluidas tablas que el
+   agente no necesita. La **integridad**: por ese camino podría colarse un `UPDATE` o un
+   `DELETE`, y por eso mis tools de consulta abren SQLite en modo solo lectura, para que eso sea
+   imposible a nivel de motor. Y la **previsibilidad**: una consulta mal formada puede bloquear
+   o sobrecargar la base, y no se pueden escribir pruebas sobre un conjunto infinito de
+   consultas posibles. Con tools específicas, el agente elige **qué** preguntar y nunca
+   **cómo**: el repertorio es finito, conocido y auditable. El precio es que cada pregunta nueva
+   exige una tool nueva, y lo acepto.
 4. **`SIN_TELEMETRIA` en una unidad que sí existe: ¿es un error del sistema o información
    del negocio? ¿Qué debería hacer el agente con eso?**
-   ⬅ *pendiente*
+   Información del negocio, y de las importantes. Que una unidad exista en el catálogo pero no
+   reporte lecturas significa que su sensor está caído, que la unidad lleva tiempo sin
+   encenderse o que se acaba de incorporar a la flota. Ninguna de las tres es un fallo de mi
+   programa y las tres requieren que alguien haga algo. Por eso es un código distinto de
+   `UNIDAD_NO_EXISTE`: confundirlos haría que el sistema tratara una unidad real y ciega como si
+   no existiera. Lo que debe hacer el agente es seguir decidiendo con las fuentes que sí tiene
+   —el reporte, la foto y la ficha—, declarar que la telemetría no está disponible y bajar su
+   confianza. Lo que no debe hacer es interpretar el silencio del sensor como "todo en orden".
+   La prueba adversarial A5 lo verifica.
 5. **La comparación contra los umbrales se hace en Python y no se le pregunta al modelo.
    ¿Qué más de mi sistema debería seguir esa misma regla?**
-   ⬅ *pendiente*
+   Todo lo que sea objetivo y tenga consecuencia. Ya la siguen la comparación contra umbrales y
+   su magnitud, la regla de que una orden de frenos abierta inmoviliza, el cálculo de servicio
+   vencido, la criticidad de la ruta, la detección de contradicciones y el escalamiento por
+   reincidencia. Si el sistema creciera, le aplicaría la misma regla a cualquier cosa que tenga
+   que ver con plata o con seguridad: una reserva de repuestos, el costo estimado de una
+   cancelación, los permisos de quién puede aprobar qué. El criterio es sencillo: si la
+   respuesta se puede calcular y tiene que dar lo mismo todas las veces, no es trabajo de un
+   modelo. Al LLM le dejo lo que requiere interpretar lenguaje o imágenes y explicarlo. Eso sí,
+   el modelo **ve** las alertas ya calculadas; lo que no hace es calcularlas.
 
 ---
 
@@ -350,19 +472,64 @@ no como intuición) y D17 (la memoria como archivo propio con ventana, no como h
 1. **Explica con mi propio ejemplo la diferencia entre la memoria de mi aplicación y el
    entrenamiento del modelo.** (Está en el encabezado de `memoria.py`; hay que poder
    decirlo sin leerlo.)
-   ⬅ *pendiente*
+   La memoria es lo que **mi aplicación** guarda en `data/memoria.jsonl` y vuelve a pegar en el
+   prompt la próxima vez. La controlo yo: puedo leerla, editarla, borrarla o cambiar la ventana
+   de 24 horas. El entrenamiento son los pesos del modelo, que fijó el proveedor antes de que yo
+   existiera, y nada de lo que el agente "recuerda" los toca. Mi ejemplo es la unidad B-11: a
+   las 06:12 el mecánico reporta que suena ronca y el sistema concluye `PROGRAMAR`; a las 14:40
+   la vuelve a reportar y el sistema concluye `INMOVILIZAR`. El agente recuerda el primer
+   reporte únicamente porque esa línea de JSONL se vuelve a leer y se inyecta en el prompt: si
+   borro el archivo, el segundo reporte vuelve a dar `PROGRAMAR`, y lo demuestro con `--sin-
+   memoria`. El modelo es exactamente el mismo en las dos llamadas: no aprendió nada de la B-11
+   entre una y otra.
 2. **¿Qué parte de mi sistema es probabilística y qué parte determinista? ¿Qué pasaría si
    invirtiera los papeles?**
-   ⬅ *pendiente*
+   Probabilístico: el STT, el modelo de visión y el agente que combina las fuentes y propone una
+   acción. Determinista: la generación del escenario desde la semilla, las tres tools, las cinco
+   reglas de la política, los detectores de contradicción, la clasificación de la magnitud de
+   las alertas, la memoria y la observabilidad. Dicho de otra forma: lo probabilístico
+   interpreta, lo determinista decide. Si invirtiera los papeles —que el modelo decidiera y el
+   código solo diera formato— perdería la capacidad de explicar por qué se paró un bus, las
+   decisiones dejarían de ser repetibles con la misma entrada, no podría escribir pruebas sobre
+   ellas, y una alucinación podría dejar salir una unidad con una orden de frenos abierta. Al
+   revés, si todo fuera determinista, el sistema no podría leer un reporte hablado y no haría
+   falta un agente. El dato que lo respalda: con un modelo inexistente forzado, el sistema
+   siguió decidiendo `INMOVILIZAR` por regla.
 3. **En B-23 el sistema no decide. ¿Por qué eso es mejor que inmovilizar por si acaso?
    ¿Qué pasaría en producción con esa unidad?**
-   ⬅ *pendiente*
+   Porque inmovilizar por si acaso resolvería la contradicción en silencio y a ciegas. En B-23
+   el mecánico dice que la unidad está lista, la foto no ve nada y la telemetría está en rango,
+   pero hay una orden de sobrecalentamiento abierta de ayer. Hay dos explicaciones posibles y
+   opuestas: o la unidad sigue fallando y la percepción no lo capta, o la reparación se hizo y
+   la orden quedó abierta por un error administrativo. Inmovilizar elegiría la primera sin
+   evidencia y nadie investigaría la segunda, así que el error administrativo se repetiría
+   mañana. `NO_DECIDIR` deja constancia de que algo no cuadra y manda a una persona a mirarlo.
+   En producción saldría como una tarea con nombre propio para el supervisor de operaciones:
+   verificar si la orden OT-B-23-1 debió cerrarse. Mientras tanto la unidad no se libera, porque
+   la orden sigue abierta: no decidir no es lo mismo que no hacer nada.
 4. **La política solo puede endurecer la propuesta del agente, nunca ablandarla. ¿Qué
    riesgo introduce esa asimetría?**
-   ⬅ *pendiente*
+   Que el sistema se equivoque siempre hacia el mismo lado: inmovilizar de más. Si el agente
+   propone algo duro sin buen fundamento, nada lo corrige hacia abajo; las reglas solo pueden
+   subir. Sumado a que el modelo ya tiende a la acción dura —con las instrucciones v1 proponía
+   inmovilizar en cinco de siete casos—, el resultado natural es un sistema que para más buses
+   de los necesarios. El riesgo concreto no es técnico sino humano: **fatiga de alertas**. Un
+   jefe de taller que recibe demasiadas solicitudes empieza a aprobar sin leer, y el control se
+   vuelve decorativo sin que nada falle aparentemente. Hoy lo contiene que la acción exige
+   aprobación y que el humano ve los motivos concretos. Lo detectaría mirando la tasa de
+   aprobación cerca del 100 % junto con tiempos de respuesta cada vez más cortos.
 5. **Si el modelo no responde, el sistema decide igual con las reglas. ¿En qué casos eso
    es suficiente y en cuáles no?**
-   ⬅ *pendiente*
+   Alcanza cuando la decisión depende de hechos que ya están en la base o en los sensores: una
+   orden de frenos abierta, un servicio vencido, una lectura muy por encima del umbral, una
+   reincidencia del mismo día. En esos casos el sistema inmoviliza o programa con el mismo
+   fundamento que tendría con el agente vivo, y así ocurrió al forzar un modelo inexistente
+   sobre B-09: decidió `INMOVILIZAR` por la regla R1. No alcanza cuando lo decisivo está en el
+   reporte del mecánico o en la foto, porque sin agente nadie interpreta esas dos fuentes: un
+   reporte de humo o de olor a quemado que ninguna regla cubre se perdería, y una unidad sin
+   alertas ni órdenes abiertas quedaría sin análisis. Por eso en modo degradado la confianza cae
+   mucho —a 0.2 en ese caso— y queda visible en la traza. Un agente caído degrada el sistema, no
+   lo apaga; lo que se pierde es justamente la parte multimodal.
 
 ---
 
@@ -428,18 +595,61 @@ como decisión humana en la tasa de aprobación).
 
 1. **¿Por qué la aprobación llega desde otro proceso y no con un `input()` en la misma
    ejecución? ¿Qué se gana y qué se complica?**
-   ⬅ *pendiente*
+   Porque un `input()` obliga a que el jefe de taller esté sentado frente a la misma terminal en
+   el mismo momento, y así no trabaja un taller: el mecánico reporta a las seis de la mañana en
+   el patio y el jefe puede responder veinte minutos después desde su oficina. Con `input()` el
+   proceso quedaría bloqueado, y si se cae o se cierra la terminal se pierde la solicitud. Como
+   está, la ejecución **termina** dejando la solicitud en disco con todo lo necesario para
+   ejecutarla más tarde —unidad, tipo de falla, severidad, motivos, ruta, pasajeros y
+   vencimiento— y otro proceso la retoma por su `run_id`. Lo que se complica: hay que persistir
+   el estado, resolver qué pasa si nadie responde y garantizar que retomar dos veces no duplique
+   el efecto. Las tres cosas están resueltas y las tres harían falta en producción de todos
+   modos.
 2. **Si nadie responde, ¿por qué `RETENIDA_PREVENTIVA` y no `INMOVILIZADA`? ¿Qué distingue
    una de la otra para el taller?**
-   ⬅ *pendiente*
+   Porque no son la misma situación y el taller necesita distinguirlas. `INMOVILIZADA` significa
+   que una persona miró el caso y decidió que el bus no sale; `RETENIDA_PREVENTIVA` significa
+   que nadie contestó y el sistema aplicó el valor por defecto. Para el turno siguiente la
+   diferencia es toda: la primera ya tiene un diagnóstico asumido y la segunda está esperando
+   que alguien la mire. Si usara el mismo estado para ambas, al rato nadie sabría qué unidades
+   fueron evaluadas de verdad. En las dos el bus se queda, porque no responder no puede
+   significar que salga, y en las dos queda una orden registrada: sin registro nada impediría
+   que la unidad saliera y nadie sabría por qué está parada. Lo que cambia es quién aparece como
+   responsable: en el timeout, `politica_por_defecto`.
 3. **Mirando las métricas: ¿qué etapa atacaría primero para que el mecánico espere menos, y
    qué riesgo tendría ese cambio?**
-   ⬅ *pendiente*
+   El agente, sin dudarlo: se lleva prácticamente toda la latencia, unos 27 segundos de los 27
+   totales, porque la percepción viene de caché en milisegundos y las tools responden en menos
+   de un milisegundo contra SQLite. Hay tres caminos y cada uno tiene su costo. Un modelo más
+   pequeño y rápido: riesgo de perder calidad en la fusión de fuentes, que es justo lo que más
+   me costó afinar entre la v1 y la v2 de las instrucciones. Acortar el contexto: riesgo de
+   quitarle información que necesita, y ya aprendí que cuando le falta un dato razona peor.
+   Responder primero con la decisión de las reglas y completar la explicación después: no reduce
+   el tiempo total, pero el mecánico deja de esperar, a cambio de una interfaz más compleja.
+   Probaría el tercero primero, porque es el único que no toca la calidad de la decisión.
 4. **¿Qué diagnosticaría con estas trazas si mañana el sistema empieza a inmovilizar el
    doble de unidades?**
-   ⬅ *pendiente*
+   Lo primero sería comparar el reparto de decisiones contra las propuestas del agente, que
+   están las dos en la misma traza, junto con el contador de veces que la política endureció la
+   propuesta. Si el aumento viene de la política, cambió el escenario: habría que ver si
+   subieron las alertas de telemetría —y entonces revisar si es la flota o son los sensores— o
+   si hay más órdenes abiertas sin cerrar, que fue el caso de B-23. Si viene del agente, cambió
+   él: miraría la versión de instrucciones que registra cada traza, por si alguien la cambió, y
+   las discrepancias detectadas. También compararía la confianza media: si las decisiones duras
+   vienen con confianza baja, el sistema está escalando por miedo y no por evidencia. Y cruzaría
+   con el HITL: si el jefe de taller empezó a rechazar más, el sistema se volvió desconfiado y
+   él no está de acuerdo. Esa tasa de rechazo es hoy la única señal que tengo sobre si el
+   sistema acierta.
 5. **¿Qué información de las trazas no debería salir nunca del taller?**
-   ⬅ *pendiente*
+   Hoy las trazas guardan la transcripción de la nota de voz, y ahí está el punto delicado: es
+   la voz de un trabajador identificable hablando de su trabajo. El texto en sí es información
+   operativa sobre un bus y me hace falta para diagnosticar una decisión equivocada, pero no
+   debería salir del taller asociado a quién lo dijo ni usarse para evaluar el desempeño de
+   nadie. Tampoco deberían salir los nombres de quienes aprueban o rechazan, que hoy quedan en
+   claro en cada evento de HITL, ni las fotos originales, que en un patio real pueden traer
+   caras y placas: antes de enviarlas a un proveedor haría falta un paso de difuminado. Lo que
+   sí puede salir sin problema son las latencias, los códigos de error, las magnitudes de las
+   alertas y las decisiones: es lo que necesito para operar y no identifica a nadie.
 
 ---
 
@@ -487,7 +697,7 @@ lección del Módulo 3.
 
 ### Lo que queda, y es solo tuyo
 
-- [ ] Responder las **preguntas de razonamiento** de los seis hitos.
+- [x] Responder las **preguntas de razonamiento** de los seis hitos (25, respondidas en este archivo).
 - [ ] Grabar `C-33_9535_romero.mp4` siguiendo `../GUION_VIDEO.md`.
 - [ ] Exportar `docs/informe.md` a `docs/informe.pdf`.
 - [ ] Pegar el enlace no listado del video en el README y en el informe.
